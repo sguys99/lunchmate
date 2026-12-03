@@ -5,7 +5,7 @@ import { DesignScope } from "@/features/design-lab/system/design-scope";
 import { DecideA } from "./a/decide-a";
 import { DecideB } from "./b/decide-b";
 import { DecideC } from "./c/decide-c";
-import { parseDecideParams } from "./shared";
+import { parseDecideParams } from "./params";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 export type DecideVariant = "a" | "b" | "c";

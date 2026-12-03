@@ -4,7 +4,7 @@ import { DesignScope } from "@/features/design-lab/system/design-scope";
 import { NearbyA } from "./nearby/nearby-a";
 import { NearbyB } from "./nearby/nearby-b";
 import { NearbyC } from "./nearby/nearby-c";
-import { parseNearbyParams } from "./nearby-shared";
+import { parseNearbyParams } from "./params";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 const VARIANTS = { a: NearbyA, b: NearbyB, c: NearbyC } as const;

@@ -23,7 +23,7 @@ import {
 } from "@/components/states";
 import { buttonClass } from "@/components/ui/button-classes";
 import { focusRing } from "@/components/ui/interaction";
-import { parseDesignState, type DesignState } from "@/features/design-lab/mock";
+import type { DesignState } from "@/features/design-lab/mock";
 import { categoryLabel } from "@/features/place/categories";
 import { CategoryIllustration } from "@/features/place/illustrations";
 import { cn } from "@/lib/utils";
@@ -37,18 +37,6 @@ import {
 
 export { copy };
 const n = copy.nearby;
-
-type Raw = Readonly<Record<string, string | readonly string[] | undefined>>;
-
-/** /design-lab/nearby/<a|b|c>?view=list|record&state=... (record: 참프루 기록 시트를 연 채) */
-export function parseNearbyParams(raw: Raw): {
-  record: boolean;
-  state: DesignState;
-} {
-  const v = raw.view;
-  const first = (typeof v === "string" ? v : v?.[0]) ?? "";
-  return { record: first === "record", state: parseDesignState(raw) };
-}
 
 export function agoText(days: number | null): string | null {
   if (days === null) return null;

@@ -14,7 +14,6 @@ import {
   bandFor,
   copy,
   HomeFrame,
-  NearbyLink,
   textLink,
   useDecideDeck,
   type DecideView,
@@ -100,7 +99,6 @@ export function DecideA({
             </li>
           ))}
         </ul>
-        <NearbyLink />
       </section>
     </HomeFrame>
   );

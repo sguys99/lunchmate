@@ -18,7 +18,7 @@ import { ErrorState, OfflineState, EmptyState } from "@/components/states";
 import { buttonClass } from "@/components/ui/button-classes";
 import { focusRing, hitArea44 } from "@/components/ui/interaction";
 import { decideLabCopy } from "@/copy/design-lab-decide";
-import { parseDesignState, type DesignState } from "@/features/design-lab/mock";
+import type { DesignState } from "@/features/design-lab/mock";
 import { CategoryIllustration } from "@/features/place/illustrations";
 import {
   BottomDock,
@@ -33,29 +33,8 @@ import { DECIDE_CARDS, NEARBY_TOTAL } from "./mock";
 export const copy = decideLabCopy;
 export const [HERO, ALT1, ALT2] = DECIDE_CARDS;
 
-/* ---------- 쿼리 ---------- */
-// /design-lab/decide/<a|b|c>?view=home|decided|same|where&state=ready|loading|empty|error|offline
-//   home 결정 전 / decided 결정 뒤 / same 같은 날 식후 질문(FB-01, 14시 뒤) / where 결정 없이 지난 끼니(FB-08)
-export type DecideView = "home" | "decided" | "same" | "where";
-const VIEWS: readonly DecideView[] = ["home", "decided", "same", "where"];
-
-type Raw = Readonly<Record<string, string | readonly string[] | undefined>>;
-
-export function parseDecideParams(raw: Raw): {
-  view: DecideView;
-  state: DesignState;
-} {
-  const v = raw.view;
-  const first = ((typeof v === "string" ? v : v?.[0]) ?? "")
-    .trim()
-    .toLowerCase();
-  return {
-    view: (VIEWS as readonly string[]).includes(first)
-      ? (first as DecideView)
-      : "home",
-    state: parseDesignState(raw),
-  };
-}
+import type { DecideView } from "./params";
+export type { DecideView };
 
 /* ---------- 조각 ---------- */
 
@@ -80,7 +59,10 @@ function Header() {
       </div>
       <div className="flex items-baseline justify-between gap-3">
         <h1 className="type-heading">{copy.home.title}</h1>
-        <p className="type-caption text-muted-foreground">{copy.home.date}</p>
+        {/* 근처 목록 진입(REC-14): 대안 아래 한 줄을 더하면 홈이 한 화면(D-25)을 넘어 날짜 자리를 쓴다. 끼니는 토글이 이미 보인다 */}
+        <a href="/design-lab/nearby/a" className={cn(textLink, "-my-3")}>
+          {copy.home.nearbyShort(NEARBY_TOTAL)}
+        </a>
       </div>
     </header>
   );
@@ -97,17 +79,6 @@ export function AltHeading() {
         <span className={textLink}>{copy.home.poll}</span>
         <span className={textLink}>{copy.home.party}</span>
       </span>
-    </div>
-  );
-}
-
-/** 대안 아래 근처 목록 진입(REC-14). 세 안 공통 */
-export function NearbyLink() {
-  return (
-    <div className="mt-1 flex justify-end">
-      <a href="/design-lab/nearby/a" className={textLink}>
-        {copy.home.nearby(NEARBY_TOTAL)}
-      </a>
     </div>
   );
 }

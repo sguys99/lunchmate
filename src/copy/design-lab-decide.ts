@@ -12,6 +12,7 @@ export const decideLabCopy = {
     poll: "친구랑 정하기",
     party: "회식 모드",
     nearby: (n: number) => `근처 ${n}곳 모두 보기`,
+    nearbyShort: (n: number) => `근처 ${n}곳 보기`,
     dock: "오늘 추천 행동",
     directions: "길찾기",
     info: "식당 정보",
