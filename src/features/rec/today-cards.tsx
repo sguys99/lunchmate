@@ -83,6 +83,8 @@ export function TodayHero({
   onDetail,
   onDetailIntent,
   more,
+  decided,
+  footer,
 }: {
   card: TodayCard;
   /** 내 메모(T10.15). 카드 배지가 2개 미만일 때만 배지 줄 끝에 한 자리를 쓴다 */
@@ -101,6 +103,10 @@ export function TodayHero({
   onDetailIntent?: () => void;
   /** "상세" 옆 더 보기(즐겨찾기, 다시 안 갈래요, T5.20) */
   more?: ReactNode;
+  /** 이 끼니 갈 곳으로 정했다(REC-13, D-48). 테두리를 success로 */
+  decided?: boolean;
+  /** 숫자 3칸 아래 한 칸(결정 버튼 자리, REC-13) */
+  footer?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const whyId = useId();
@@ -116,7 +122,11 @@ export function TodayHero({
         spot
           ? "duration-(--lm-duration-fast)"
           : "duration-(--lm-duration-base)",
-        spot === "on" ? "border-primary" : "border-border",
+        spot === "on"
+          ? "border-primary"
+          : decided
+            ? "border-success"
+            : "border-border",
         spot === "dim" && "opacity-40",
       )}
     >
@@ -218,6 +228,7 @@ export function TodayHero({
       <div data-reveal style={reveal(3)} className="mt-3">
         <NumberGrid card={card} menu={menu} />
       </div>
+      {footer}
     </article>
   );
 }
