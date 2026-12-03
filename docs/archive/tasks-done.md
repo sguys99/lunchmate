@@ -511,6 +511,10 @@
   - [x] T10.16g (11/03 완료, 11월 16일 시행 전 최종본이라 T10.15와 같이 시행일을 바꾸지 않고 같은 판에 고침. 약관 게시물 정의와 자동 숨김, 처리방침 1, 2, 3, 4, 9, 13장, 탈퇴 범위 `delete-account.ts`에 menu_reports, menu_flags, PRD 11.4. RLS 탈퇴 cascade 확인) 처리방침 수집 항목에 메뉴 제보 추가, 탈퇴 삭제 범위 갱신, 문구 `src/copy/menu.ts`(lint:copy)
   - [x] T10.16h (11/18 닫음 D-45: 베타 제보 0건, 노출 0%, 원인은 사용량 부족이라 MENU-06은 백로그 유지, 출시 뒤 2주 재측정. 11/03 진행: 사용자 결정으로 베타 전에 모든 환경에서 켬, `recommendation_shown`에 menu_cards 속성 [PRD 추가], 계산식과 기록 표 `docs/beta-ops.md` 6.1. 남은 것: 11/20 기록과 MENU-06 판단) 베타 첫 주 `menuReports` 켜기, 입력률(`menu_reported` ÷ `feedback_submitted` detail)과 카드 대표 메뉴 노출 비율 기록. 결과로 MENU-06 착수 여부 판단
 
+### 11단계. 결정 버튼과 근처 식당 목록 (완료 항목)
+
+- [x] T11.0 (12/03 완료, PRD v0.2.15: REC-13, REC-14, FB-01 같은 날 질문, FB-08, PLACE-04 결정, AC-REC-6, 7, 10.2 이벤트 3개. FB-08은 방문일을 서버가 정해 같은 날만 묻는다) PRD 개정
+
 ---
 
 ## 4. 결정 대기 질문
