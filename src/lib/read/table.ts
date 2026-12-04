@@ -6,6 +6,7 @@ import "server-only";
 import {
   feedbackBandAction,
   myDailyLimitsAction,
+  myPlaceTallyAction,
   myPlacesAction,
   myReviewsAction,
   myVisitsAction,
@@ -32,6 +33,7 @@ import { fetchHomeStats, fetchPlaceStats } from "@/features/rec/stats-source";
 
 export const READS = {
   feedbackBandAction,
+  myPlaceTallyAction,
   myDailyLimitsAction,
   myPlacesAction,
   myReviewsAction,

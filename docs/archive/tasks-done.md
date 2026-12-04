@@ -517,6 +517,7 @@
 - [x] T11.1 (12/03 완료, D-48 세부 선택: 결정 B 고르기 표시(원), 목록 A 숫자 열, 어디서 띠 두 줄. D-25 실측 B만 390 통과. 근처 링크는 제목 줄 날짜 자리로) ⛔ design-lab 세부 시안
 - [x] T11.2 (12/04 완료, saveVisit가 새 후보를 남긴 뒤 같은 끼니 다른 답 없는 후보를 지움(길찾기도 같은 함수), cancelDecisionAction, decisionAction. 단위 테스트 7, RLS t11-decide 4(본인, 타인, 비로그인). 스키마 변경 없음) 결정, 바꾸기, 취소 서버 액션
 - [x] T11.3 (12/04 완료, D-48 B: 큰 카드 윗줄 더 보기 옆과 대안 줄 왼쪽 원(DecidePick, 터치 44, 원 28), 고른 곳 success 테두리와 "오늘 ○○으로 정했습니다" 줄(role status), 나머지 흐림, 대안 원은 큰 카드로 올린 뒤 결정. 첫 결정 전 대안 제목 자리 "원을 눌러 갈 곳을 정해요". 성공 토스트는 길찾기를 가려 뺌. useDecision(액션 묶음 지연 로딩), place_decided, place_decision_cancelled. 플래그 decideButton(NEXT_PUBLIC_DECIDE). e2e decide.spec 390, 1280 통과, 캡처 docs/design/shots/t11-3-impl) 홈 카드 결정 UI (REC-13)
+- [x] T11.4 (12/04 완료, my-tally.ts: 횟수 = visited + candidate, 마지막 방문, 내 표시 다시 안 갈 곳 > 즐겨찾기 > 최근 평가, 기록 요약 5개. 조회 myPlaceTallyAction(근처 place_id 최대 45곳, 기간 제한 없음, 본인 행만, /api/read 표). 단위 테스트 6) 내 기록 집계 순수 함수
 
 ---
 

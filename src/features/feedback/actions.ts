@@ -6,7 +6,10 @@
 // - 읽기 액션은 비로그인이면 signedIn false, DB 오류면 throw(TanStack Query의 오류 상태).
 import * as z from "zod";
 import { isEnabled } from "@/lib/flags";
-import { createServerSupabase, type ServerSupabase } from "@/lib/supabase/server";
+import {
+  createServerSupabase,
+  type ServerSupabase,
+} from "@/lib/supabase/server";
 import type { TablesInsert } from "@/lib/supabase/types";
 import { fail, type WriteResult } from "@/lib/supabase/write-result";
 import {
@@ -28,6 +31,7 @@ import {
 } from "./feedback-requests";
 import { pickFeedbackTarget, type MyVisit } from "./feedback-target";
 import { addKstDays, kstDateKey } from "@/lib/time";
+import type { TallyVisit } from "@/features/place/my-tally";
 import {
   toDailyLimits,
   toMyReview,
@@ -55,7 +59,11 @@ function depsFor(supabase: ServerSupabase): FeedbackDeps {
         .maybeSingle();
       if (!data) return null;
       const status = data.status;
-      if (status !== "candidate" && status !== "visited" && status !== "not_visited")
+      if (
+        status !== "candidate" &&
+        status !== "visited" &&
+        status !== "not_visited"
+      )
         return null;
       return { id: data.id, visited_on: data.visited_on, status };
     },
@@ -263,7 +271,10 @@ const myVisitsSchema = z
     from: dateKey,
     /** KST 날짜 키(포함) */
     to: dateKey,
-    placeId: z.string().regex(/^[0-9]{1,20}$/).optional(),
+    placeId: z
+      .string()
+      .regex(/^[0-9]{1,20}$/)
+      .optional(),
   })
   .refine((v) => v.from <= v.to);
 
@@ -355,12 +366,14 @@ export async function feedbackBandAction(): Promise<FeedbackBandResult> {
 const myReviewsSchema = z.strictObject({
   offset: z.number().int().min(0).max(1000).optional(),
   limit: z.number().int().min(1).max(50).optional(),
-  placeId: z.string().regex(/^[0-9]{1,20}$/).optional(),
+  placeId: z
+    .string()
+    .regex(/^[0-9]{1,20}$/)
+    .optional(),
 });
 export type MyReviewsRequest = z.input<typeof myReviewsSchema>;
 export type MyReviewsResult =
-  | SignedOut
-  | { signedIn: true; reviews: MyReview[]; hasMore: boolean };
+  SignedOut | { signedIn: true; reviews: MyReview[]; hasMore: boolean };
 
 /** 내 후기 목록 최신순 (HIS-03, 상세 내 후기 FB-07은 placeId) */
 export async function myReviewsAction(
@@ -394,8 +407,7 @@ export async function myReviewsAction(
 }
 
 export type MyDailyLimitsResult =
-  | SignedOut
-  | { signedIn: true; limits: DailyLimits };
+  SignedOut | { signedIn: true; limits: DailyLimits };
 
 /** 오늘 남은 한도 (D-13 안건 12: 할인 등록, 신고를 열 때 미리 알림) */
 export async function myDailyLimitsAction(): Promise<MyDailyLimitsResult> {
@@ -414,8 +426,7 @@ export type MyPlace = {
   createdAt: string;
 };
 export type MyPlacesResult =
-  | SignedOut
-  | { signedIn: true; favorites: MyPlace[]; blocked: MyPlace[] };
+  SignedOut | { signedIn: true; favorites: MyPlace[]; blocked: MyPlace[] };
 
 /** 즐겨찾기와 다시 안 갈 곳 목록 (HIS-02). 쓰기는 place/actions.ts의 setFavoriteAction, setBlockedAction */
 export async function myPlacesAction(): Promise<MyPlacesResult> {
@@ -433,7 +444,11 @@ export async function myPlacesAction(): Promise<MyPlacesResult> {
         .order("created_at", { ascending: false }),
     ]);
     if (fav.error || block.error) throw new Error("load");
-    const map = (r: { place_id: string; place_url: string | null; created_at: string }) => ({
+    const map = (r: {
+      place_id: string;
+      place_url: string | null;
+      created_at: string;
+    }) => ({
       placeId: r.place_id,
       placeUrl: r.place_url,
       createdAt: r.created_at,
@@ -442,6 +457,97 @@ export async function myPlacesAction(): Promise<MyPlacesResult> {
       signedIn: true as const,
       favorites: fav.data.map(map),
       blocked: block.data.map(map),
+    };
+  });
+}
+
+/* ---------- 근처 목록 내 기록 (REC-14, D-48) ---------- */
+
+const placeTallySchema = z.strictObject({
+  /** 근처 목록 후보 place_id(카카오 FD6 최대 45곳) */
+  placeIds: z.array(z.string().regex(/^[0-9]{1,20}$/)).max(45),
+});
+
+export type PlaceTallyResult =
+  | SignedOut
+  | {
+      signedIn: true;
+      /** KST 오늘 날짜 키(며칠 전 계산 기준) */
+      today: string;
+      visits: TallyVisit[];
+      favorites: string[];
+      blocked: string[];
+    };
+
+/**
+ * 근처 목록 식당들의 내 방문(기간 제한 없이 그 곳들만), 내 평가, 즐겨찾기, 다시 안 갈 곳. 본인 행만(RLS).
+ * 응답에는 place_id와 날짜, 끼니, 출처, 상태, 평가만 있다(장소명, 좌표 없음, CLAUDE.md 7장). 집계는 브라우저(my-tally.ts).
+ */
+export async function myPlaceTallyAction(input: {
+  placeIds: string[];
+}): Promise<PlaceTallyResult> {
+  const parsed = placeTallySchema.safeParse(input);
+  if (!parsed.success) throw new Error("invalid");
+  const ids = [...new Set(parsed.data.placeIds)];
+  return readSession(async (supabase, userId) => {
+    const today = kstDateKey(new Date());
+    if (ids.length === 0)
+      return {
+        signedIn: true as const,
+        today,
+        visits: [],
+        favorites: [],
+        blocked: [],
+      };
+    const [visits, fav, block] = await Promise.all([
+      supabase
+        .from("visits")
+        .select("place_id, meal, source, visited_on, status, reviews(rating)")
+        .eq("user_id", userId)
+        .in("place_id", ids)
+        .order("visited_on", { ascending: false })
+        .limit(1000),
+      supabase
+        .from("favorites")
+        .select("place_id")
+        .eq("user_id", userId)
+        .in("place_id", ids),
+      supabase
+        .from("blocklist")
+        .select("place_id")
+        .eq("user_id", userId)
+        .in("place_id", ids),
+    ]);
+    if (visits.error || fav.error || block.error) throw new Error("load");
+    return {
+      signedIn: true as const,
+      today,
+      visits: visits.data.flatMap((r): TallyVisit[] => {
+        if (
+          (r.meal !== "lunch" && r.meal !== "dinner") ||
+          (r.source !== "rec" &&
+            r.source !== "poll" &&
+            r.source !== "map" &&
+            r.source !== "detail") ||
+          (r.status !== "candidate" &&
+            r.status !== "visited" &&
+            r.status !== "not_visited")
+        )
+          return [];
+        const rating = r.reviews?.rating;
+        return [
+          {
+            placeId: r.place_id,
+            visitedOn: r.visited_on,
+            meal: r.meal,
+            source: r.source,
+            status: r.status,
+            rating: rating === "up" || rating === "down" ? rating : null,
+          },
+        ];
+      }),
+      favorites: fav.data.map((r) => r.place_id),
+      blocked: block.data.map((r) => r.place_id),
     };
   });
 }
