@@ -187,7 +187,7 @@ export const homeCopy = {
       listLabel: "오늘 추천 식당",
     },
 
-    /** 여기로 갈게요 결정 (REC-13, D-48 B 고르기 표시) */
+    /** 여기로 갈게요 결정 (REC-13, D-48 B 고르기 표시). 늦게 보이는 문구는 copy/decide.ts */
     decide: {
       goTo: (name: string) => `${withRo(name)} 갈게요`,
       cancelOf: (name: string) => `${name} 결정 취소`,
@@ -195,22 +195,9 @@ export const homeCopy = {
       /** 아직 한 번도 정하지 않은 사람에게 대안 제목 자리에서 원의 뜻을 알려 준다 */
       hint: "원을 눌러 갈 곳을 정해요",
       cancelled: "결정을 취소했습니다.",
-      failed: "저장하지 못했습니다. 다시 눌러 주세요.",
-      offline: "연결되면 정할 수 있습니다.",
       /** 근처 목록 진입(REC-14). 제목 줄 날짜 자리 */
       nearby: (n: number) => `근처 ${n}곳 보기`,
       nearbyLoading: "근처 식당을 불러오는 중입니다",
-      /** 추천 세 곳 밖(근처 목록, 지도 길찾기)으로 정했을 때 카드 위 한 줄 */
-      elsewhere: (name: string, meal: string) =>
-        `오늘 ${meal}은 ${withRo(name)} 정했습니다`,
-      cancel: "취소",
-      /** 결정 없이 끝난 끼니(FB-08, D-48) */
-      where: (meal: string) => `${meal} 어디서 드셨어요?`,
-      whereLabel: (meal: string) => `${meal} 기록`,
-      whereOther: "다른 곳",
-      whereOtherLabel: "근처 식당 목록에서 찾기",
-      whereNone: "안 먹었어요",
-      whereThanks: "기록했습니다",
     },
   },
 } as const;

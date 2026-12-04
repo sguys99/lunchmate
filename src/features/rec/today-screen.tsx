@@ -14,7 +14,6 @@
 // 분석 이벤트(T5.39): recommendation_shown(같은 묶음 한 번), recommendation_reshuffled, card_swiped(대안을 큰 카드로),
 //   just_pick_clicked. directions_clicked와 favorite_added는 상세와 같은 흐름이 보낸다.
 import { useQuery } from "@tanstack/react-query";
-import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   lazy,
@@ -86,7 +85,6 @@ import { homeStatsQuery, preloadPlaceStats } from "./stats-query";
 import { RELAXED_BUDGET_KRW, useTodaySession } from "./today-store";
 import { preloadDirections, useCardDirections } from "./use-card-directions";
 import { useReducedMotion } from "./use-reduced-motion";
-import { DecidePick } from "./decide-pick";
 import { useDecision, useMealDecided } from "./use-decision";
 import "./today.css";
 
@@ -133,14 +131,14 @@ const TodayDetail = lazy(loadDetail);
 const loadNearby = () => import("./nearby-list");
 /** "어디서 드셨어요?" 띠(FB-08). 조건이 맞을 때만 받는다 */
 const WhereBand = lazy(() => import("./where-band"));
-const WHERE_DISMISSED_KEY = "lm-where-dismissed";
-function readWhereDismissed(): string | null {
-  try {
-    return window.localStorage.getItem(WHERE_DISMISSED_KEY);
-  } catch {
-    return null;
-  }
-}
+const DecidedElsewhere = lazy(() => import("./decided-elsewhere"));
+/** 고르기 원(D-48 B). 엔진과 함께 받는다. 받기 전에는 같은 크기 빈 자리 */
+const loadPick = () => import("./decide-pick");
+const DecidePick = lazy(loadPick);
+const DecidedLine = lazy(() =>
+  loadPick().then((m) => ({ default: m.DecidedLine })),
+);
+const pickSlot = <span aria-hidden className="inline-block size-11 shrink-0" />;
 const NearbyList = lazy(loadNearby);
 const preloadDetail = () => {
   void loadDetail().then(
@@ -279,6 +277,10 @@ export function TodayScreen({
       alive = false;
     };
   }, [engineAttempt]);
+  // 고르기 원도 엔진과 나란히 받아 둔다(카드가 그려질 때 이미 있게)
+  useEffect(() => {
+    if (decide) void loadPick().catch(() => {});
+  }, [decide]);
 
   const query = useQuery({
     ...restaurantsInRadiusQuery(center ?? DEFAULT_MAP_CENTER, radiusM),
@@ -462,20 +464,7 @@ export function TodayScreen({
   const todayKey = kstDateKey(now);
   const ended = decide && data.signedIn && online ? endedMeal(now) : null;
   const endedDecided = useMealDecided(ended, todayKey, ended !== null);
-  // 안 먹었어요, 고른 뒤: 그날 그 끼니는 다시 묻지 않는다(이 기기 편의 값, 날짜와 끼니만)
-  const [whereDismissed, setWhereDismissed] = useState<string | null>(() =>
-    typeof window === "undefined" ? null : readWhereDismissed(),
-  );
-  const whereKey = ended ? `${todayKey}:${ended}` : null;
-  const dismissWhere = () => {
-    if (!whereKey) return;
-    setWhereDismissed(whereKey);
-    try {
-      window.localStorage.setItem(WHERE_DISMISSED_KEY, whereKey);
-    } catch {}
-  };
-  const showWhere =
-    ended !== null && endedDecided === false && whereDismissed !== whereKey;
+  const showWhere = ended !== null && endedDecided === false;
   const [nearbyMeal, setNearbyMeal] = useState<Meal | null>(null);
   const decidedHere =
     decide &&
@@ -922,34 +911,20 @@ export function TodayScreen({
             ? (() => {
                 const p = placesById.get(decision.decidedId);
                 if (!p) return null;
-                const target = { id: p.id, name: p.name, placeUrl: p.placeUrl };
                 return (
-                  <p
-                    role="status"
-                    className="mb-3 flex min-h-11 items-center justify-between gap-3 rounded-card border border-success px-4 type-body-sm"
-                  >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <Check
-                        aria-hidden
-                        className="size-4 shrink-0 text-success"
-                        strokeWidth={2}
-                      />
-                      <span className="truncate">
-                        {copy.decide.elsewhere(p.name, copy.meal[meal])}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={copy.decide.cancelOf(p.name)}
-                      onClick={() => void decision.cancel(target)}
-                      className={cn(
-                        "-mr-1 inline-flex min-h-11 shrink-0 items-center rounded-sm px-1 type-caption text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground",
-                        focusRing,
-                      )}
-                    >
-                      {copy.decide.cancel}
-                    </button>
-                  </p>
+                  <Suspense fallback={null}>
+                    <DecidedElsewhere
+                      name={p.name}
+                      meal={copy.meal[meal]}
+                      onCancel={() =>
+                        void decision.cancel({
+                          id: p.id,
+                          name: p.name,
+                          placeUrl: p.placeUrl,
+                        })
+                      }
+                    />
+                  </Suspense>
                 );
               })()
             : null}
@@ -985,29 +960,27 @@ export function TodayScreen({
                     onAddToPoll={addCardToPoll}
                   />
                   {decide ? (
-                    <DecidePick
-                      name={hero.name}
-                      on={decision.decidedId === hero.id}
-                      disabled={!online || decision.busy}
-                      onToggle={() =>
-                        decision.decidedId === hero.id
-                          ? void decision.cancel(hero)
-                          : void decision.decide(hero, 1)
-                      }
-                      className="-my-2.5 -mr-2"
-                    />
+                    <Suspense fallback={pickSlot}>
+                      <DecidePick
+                        name={hero.name}
+                        on={decision.decidedId === hero.id}
+                        disabled={!online || decision.busy}
+                        onToggle={() =>
+                          decision.decidedId === hero.id
+                            ? void decision.cancel(hero)
+                            : void decision.decide(hero, 1)
+                        }
+                        className="-my-2.5 -mr-2"
+                      />
+                    </Suspense>
                   ) : null}
                 </span>
               }
               footer={
                 decide && decision.decidedId === hero.id ? (
-                  <p
-                    role="status"
-                    className="mt-2 flex items-center gap-2 type-caption text-success"
-                  >
-                    <Check aria-hidden className="size-3.5" strokeWidth={2} />
-                    {copy.decide.decided(copy.meal[meal])}
-                  </p>
+                  <Suspense fallback={null}>
+                    <DecidedLine meal={copy.meal[meal]} />
+                  </Suspense>
                 ) : null
               }
             />
@@ -1046,16 +1019,18 @@ export function TodayScreen({
                       )}
                     >
                       {decide ? (
-                        <DecidePick
-                          name={card.name}
-                          on={false}
-                          disabled={!online || decision.busy}
-                          onToggle={() => {
-                            promote(i + 1);
-                            void decision.decide(card, i + 2);
-                          }}
-                          className="ml-1.5"
-                        />
+                        <Suspense fallback={pickSlot}>
+                          <DecidePick
+                            name={card.name}
+                            on={false}
+                            disabled={!online || decision.busy}
+                            onToggle={() => {
+                              promote(i + 1);
+                              void decision.decide(card, i + 2);
+                            }}
+                            className="ml-1.5"
+                          />
+                        </Suspense>
                       ) : null}
                       <div
                         className={
@@ -1135,7 +1110,6 @@ export function TodayScreen({
               // "어디서 드셨어요?"에서 연 목록은 지난 끼니로 기록한다(FB-08)
               if (nearbyMeal && nearbyMeal !== meal) {
                 void decision.decide(t, null, "ask", nearbyMeal);
-                dismissWhere();
                 window.history.back();
                 return;
               }
@@ -1174,6 +1148,7 @@ export function TodayScreen({
             <Suspense fallback={null}>
               <WhereBand
                 meal={ended}
+                dayKey={todayKey}
                 picks={
                   ended === meal
                     ? cards.map((c) => ({
@@ -1183,12 +1158,10 @@ export function TodayScreen({
                       }))
                     : []
                 }
-                onPick={(t, rank) => {
-                  void decision.decide(t, rank, "ask", ended);
-                  dismissWhere();
-                }}
+                onPick={(t, rank) =>
+                  void decision.decide(t, rank, "ask", ended)
+                }
                 onOther={() => openNearby(ended)}
-                onNone={dismissWhere}
                 className="mt-3"
               />
             </Suspense>

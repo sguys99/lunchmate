@@ -7,6 +7,7 @@
 import { Utensils } from "lucide-react";
 import { useState } from "react";
 import { focusRing, hitArea44 } from "@/components/ui/interaction";
+import { decideCopy } from "@/copy/decide";
 import { homeCopy } from "@/copy/home";
 import { cn } from "@/lib/utils";
 import type { DecideTarget } from "./use-decision";
@@ -19,27 +20,47 @@ const textButton = cn(
   focusRing,
 );
 
+const DISMISSED_KEY = "lm-where-dismissed";
+
+function readDismissed(): string | null {
+  try {
+    return window.localStorage.getItem(DISMISSED_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export default function WhereBand({
   meal,
+  dayKey,
   picks,
   onPick,
   onOther,
-  onNone,
   className,
 }: {
   meal: "lunch" | "dinner";
+  /** 오늘 KST 날짜 키. 안 먹었어요, 고른 뒤 그날 그 끼니는 숨긴다(이 기기 편의 값, 날짜와 끼니만) */
+  dayKey: string;
   /** 그 끼니 추천 세 곳. 화면이 다른 끼니면 빈 배열 */
   picks: readonly DecideTarget[];
   onPick: (target: DecideTarget, rank: number) => void;
   onOther: () => void;
-  onNone: () => void;
   className?: string;
 }) {
   const [busy, setBusy] = useState(false);
+  const key = `${dayKey}:${meal}`;
+  const [dismissed, setDismissed] = useState(() => readDismissed() === key);
+  const dismiss = () => {
+    setDismissed(true);
+    try {
+      window.localStorage.setItem(DISMISSED_KEY, key);
+    } catch {}
+  };
+  if (dismissed) return null;
   const mealName = copy.meal[meal];
   return (
     <section
-      aria-label={copy.decide.whereLabel(mealName)}
+      aria-label={decideCopy.whereLabel(mealName)}
       className={cn("border-y border-border py-2.5", className)}
     >
       <div className="flex min-h-9 items-center gap-3">
@@ -49,7 +70,7 @@ export default function WhereBand({
         >
           <Utensils className="size-4" strokeWidth={1.5} />
         </span>
-        <h2 className="type-body-sm">{copy.decide.where(mealName)}</h2>
+        <h2 className="type-body-sm">{decideCopy.where(mealName)}</h2>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2 pl-12">
         {picks.map((p, i) => (
@@ -61,6 +82,7 @@ export default function WhereBand({
               if (busy) return;
               setBusy(true);
               onPick(p, i + 1);
+              dismiss();
             }}
             className={cn(
               "inline-flex h-11 max-w-full items-center rounded-full border border-input px-3.5 type-label hover:bg-muted active:bg-muted",
@@ -72,14 +94,17 @@ export default function WhereBand({
         ))}
         <button
           type="button"
-          aria-label={copy.decide.whereOtherLabel}
-          onClick={onOther}
+          aria-label={decideCopy.whereOtherLabel}
+          onClick={() => {
+            dismiss();
+            onOther();
+          }}
           className={textButton}
         >
-          {copy.decide.whereOther}
+          {decideCopy.whereOther}
         </button>
-        <button type="button" onClick={onNone} className={textButton}>
-          {copy.decide.whereNone}
+        <button type="button" onClick={dismiss} className={textButton}>
+          {decideCopy.whereNone}
         </button>
       </div>
     </section>
