@@ -1,6 +1,6 @@
 // 라우트별 첫 로드 JS(gzip) 합계를 계산하고, 한 라우트라도 예산을 넘으면 exit 1.
 // 입력: `next build`가 만드는 .next/diagnostics/route-bundle-stats.json (Turbopack 빌드).
-// 사용: node scripts/bundle-report.mjs [--route / --route /today] [--budget 201] [--dir .next]
+// 사용: node scripts/bundle-report.mjs [--route / --route /today] [--budget 205] [--dir .next]
 //   --route를 주지 않으면 DEFAULT_ROUTES를 모두 검사한다. postbuild에서 자동 실행되어 Vercel 빌드도 막는다 (T2.22).
 // 의존성 없음(Node 내장만). 라우트마다 마지막 줄은 docs/design/bundle-log.md 표에 붙여넣는 형식이다.
 import { readFileSync, existsSync } from "node:fs";
@@ -31,7 +31,8 @@ const routes = args("route").length > 0 ? args("route") : DEFAULT_ROUTES;
 // 홈 예산은 200 KB(CLAUDE.md 9장). 7단계 next/og 런타임 비용(약 0.5 KB) 때문에 잠시 201 KB였다가
 // T8.11에서 홈 첫 로드를 줄여 200으로 되돌렸다(docs/design/bundle-log.md 2026-11-01).
 // T10.16 메뉴 제보 홈 카드(A 가격 칸에 대표 메뉴)로 201로 올렸다(사용자 결정 D-35, 2026-11-03).
-const budgetKb = Number(arg("budget", "201"));
+// T11 여기로 갈게요, 근처 목록(D-48)으로 205로 올렸다(사용자 결정 2026-12-04, 착수 전 main이 이미 201.4).
+const budgetKb = Number(arg("budget", "205"));
 const dir = resolve(arg("dir", ".next"));
 const statsPath = resolve(dir, "diagnostics/route-bundle-stats.json");
 
