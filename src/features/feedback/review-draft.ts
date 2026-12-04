@@ -117,7 +117,11 @@ export type SheetMode =
       readonly placeUrl: string | null;
     }
   /** 내 후기 수정 (FB-07) */
-  | { readonly kind: "edit"; readonly reviewId: string; readonly review: MyReview };
+  | {
+      readonly kind: "edit";
+      readonly reviewId: string;
+      readonly review: MyReview;
+    };
 
 /** 한 탭 답이 시트 안에서 필요한가 */
 export function needsRating(mode: SheetMode): boolean {
@@ -294,6 +298,7 @@ export function feedbackSubmittedEvents(
   const createsRating = mode.kind === "rate" || mode.kind === "write";
   if (createsRating) out.push(feedbackSubmittedProps(rating, null));
   const savesDetails = hasDetails(d) || !d.isPublic;
-  if (!createsRating || savesDetails) out.push(feedbackSubmittedProps(rating, d));
+  if (!createsRating || savesDetails)
+    out.push(feedbackSubmittedProps(rating, d));
   return out;
 }

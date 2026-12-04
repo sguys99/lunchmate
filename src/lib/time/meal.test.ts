@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { fromKstWallTime, getMeal, isLunchPeak, resolveMeal } from "@/lib/time";
+import {
+  endedMeal,
+  fromKstWallTime,
+  getMeal,
+  isLunchPeak,
+  resolveMeal,
+} from "@/lib/time";
 
 const kst = (h: number, m = 0, s = 0, ms = 0) =>
   new Date(fromKstWallTime(2026, 10, 28, h, m).getTime() + s * 1000 + ms);
@@ -53,5 +59,14 @@ describe("isLunchPeak (PLACE-08)", () => {
 
   it("저녁 시간은 피크 아님", () => {
     expect(isLunchPeak(kst(18))).toBe(false);
+  });
+});
+
+describe("endedMeal (FB-08, D-48)", () => {
+  it("14시 전 null, 14시부터 점심, 21시부터 저녁", () => {
+    expect(endedMeal(kst(13))).toBeNull();
+    expect(endedMeal(kst(14))).toBe("lunch");
+    expect(endedMeal(kst(20))).toBe("lunch");
+    expect(endedMeal(kst(21))).toBe("dinner");
   });
 });

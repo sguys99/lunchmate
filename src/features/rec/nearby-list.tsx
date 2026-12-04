@@ -144,7 +144,8 @@ export default function NearbyList(props: NearbyListProps) {
 
   // 열 때 한 번: 숫자만(PRD 10.2). 내 기록이 오거나(로그인) 실패하면 그때 보낸다
   const sent = useRef(false);
-  const ready = !signedIn || tallies !== null || tallyQuery.isError || ids.length === 0;
+  const ready =
+    !signedIn || tallies !== null || tallyQuery.isError || ids.length === 0;
   useEffect(() => {
     if (sent.current || !ready) return;
     sent.current = true;

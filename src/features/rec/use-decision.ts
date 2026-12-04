@@ -16,7 +16,7 @@ import type { Meal } from "@/lib/time";
 /** 정할 곳. 카드든 근처 목록 행이든 id, 이름(화면 문구용, 저장하지 않음), 카카오맵 링크만 */
 export type DecideTarget = { id: string; name: string; placeUrl: string };
 /** 어디서 정했나(place_decided.source). rec 큰 카드, alt 대안, list 근처 목록 */
-export type DecideFrom = "rec" | "alt" | "list";
+export type DecideFrom = "rec" | "alt" | "list" | "ask";
 
 const copy = homeCopy.today;
 const loadActions = () => import("@/features/place/actions");
@@ -69,26 +69,40 @@ export function useDecision({
     card: DecideTarget,
     rank: number | null,
     from: DecideFrom = rank === 1 ? "rec" : "alt",
+    /** 다른 끼니로 기록(FB-08 "어디서 드셨어요?"에서 지난 끼니). 없으면 화면 끼니 */
+    forMeal: Meal = meal,
   ) => {
     if (busy) return;
     if (!signedIn) return onLogin();
     if (!online) return void toast(copy.decide.offline);
-    setOptimistic(card.id);
-    setCancelNote(false);
-    const switched = saved !== null && saved !== card.id;
+    // 지난 끼니 기록은 화면 끼니의 결정 표시를 건드리지 않는다
+    const other = forMeal !== meal;
+    if (!other) {
+      setOptimistic(card.id);
+      setCancelNote(false);
+    }
+    const switched = !other && saved !== null && saved !== card.id;
     try {
       const r = await (
         await loadActions()
       ).saveVisitAction({
         placeId: card.id,
         placeUrl: card.placeUrl,
-        meal,
+        meal: forMeal,
         // 근처 목록은 지도 탭과 같은 카카오 근처 검색이라 방문 출처 map(PRD REC-14, visits 값 그대로)
         source: from === "list" ? "map" : "rec",
       });
       if (!r.ok) throw new Error(r.error);
-      settle(card.id);
-      setStartedAt(Date.now());
+      if (other) {
+        client.setQueryData(decisionKey(forMeal, todayKey), {
+          signedIn: true,
+          placeId: card.id,
+        });
+        void client.invalidateQueries({ queryKey: dbKeys.myVisitsAll });
+      } else {
+        settle(card.id);
+        setStartedAt(Date.now());
+      }
       if (switched)
         track({
           name: "place_decision_cancelled",
@@ -103,12 +117,12 @@ export function useDecision({
           place_id: card.id,
           source: from,
           rank,
-          meal,
+          meal: forMeal,
           algo_version: algoVersion,
         },
       });
     } catch {
-      setOptimistic(undefined);
+      if (!other) setOptimistic(undefined);
       toast(copy.decide.failed);
     }
   };
@@ -153,4 +167,21 @@ export function useDecision({
 
 function minutesSince(at: number | null): number | null {
   return at === null ? null : Math.round((Date.now() - at) / 60_000);
+}
+
+/** 다른 끼니(FB-08의 지난 끼니)에 기록이 있는가. 읽기 실패면 null(띠를 보이지 않는다) */
+export function useMealDecided(
+  meal: Meal | null,
+  todayKey: string,
+  enabled: boolean,
+) {
+  const q = useQuery({
+    queryKey: decisionKey(meal ?? "lunch", todayKey),
+    queryFn: async () =>
+      (await loadActions()).decisionAction({ meal: meal ?? "lunch" }),
+    enabled: enabled && meal !== null,
+    staleTime: 60_000,
+  });
+  if (!q.data || !q.data.signedIn) return null;
+  return q.data.placeId !== null;
 }

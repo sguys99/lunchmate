@@ -204,6 +204,13 @@ export const homeCopy = {
       elsewhere: (name: string, meal: string) =>
         `오늘 ${meal}은 ${withRo(name)} 정했습니다`,
       cancel: "취소",
+      /** 결정 없이 끝난 끼니(FB-08, D-48) */
+      where: (meal: string) => `${meal} 어디서 드셨어요?`,
+      whereLabel: (meal: string) => `${meal} 기록`,
+      whereOther: "다른 곳",
+      whereOtherLabel: "근처 식당 목록에서 찾기",
+      whereNone: "안 먹었어요",
+      whereThanks: "기록했습니다",
     },
   },
 } as const;

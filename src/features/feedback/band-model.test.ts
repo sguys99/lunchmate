@@ -2,11 +2,7 @@ import { describe, expect, it } from "vitest";
 import { authCopy } from "@/copy/auth";
 import { feedbackCopy } from "@/copy/feedback";
 import { fromKstWallTime, kstDateKey } from "@/lib/time";
-import {
-  bandView as view,
-  directedToday,
-  promptSource,
-} from "./band-model";
+import { bandView as view, directedToday, promptSource } from "./band-model";
 import { pickFeedbackTarget, type MyVisit } from "./feedback-target";
 
 /** 서버(feedbackBandAction)가 고르는 대상을 테스트에서도 같은 함수로 */
@@ -149,5 +145,22 @@ describe("promptSource", () => {
 describe("집계 포함 고지 (T6.28)", () => {
   it("가입 화면과 후기 시트가 같은 문장을 쓴다(D-11 안건 8)", () => {
     expect(authCopy.terms.reviewNotice).toBe(feedbackCopy.aggregateNote);
+  });
+});
+
+describe("같은 날 질문 띠는 접지 않는다 (FB-01 같은 날, D-48)", () => {
+  it("오늘 방문을 묻는 띠는 오늘 길찾기를 했어도 ask", () => {
+    const now = kst(2026, 12, 3, 15);
+    const v = visit(kst(2026, 12, 3, 12));
+    const t = pickFeedbackTarget([v], now, undefined, true);
+    expect(
+      view({
+        visits: [v],
+        now,
+        local: null,
+        directedLocal: true,
+        target: t ? { visitId: t.visit.id, isNewPrompt: t.isNewPrompt } : null,
+      }).kind,
+    ).toBe("ask");
   });
 });

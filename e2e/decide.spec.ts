@@ -227,4 +227,82 @@ test.describe("여기로 갈게요 (T11.3, AC-REC-6)", () => {
       await s.cleanup();
     }
   });
+
+  test("어디서 드셨어요? → 목록에서 고르기 → 같은 날 질문 (FB-08, FB-01)", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    test.setTimeout(120_000);
+    const hour = Number(
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Seoul",
+        hour: "2-digit",
+        hour12: false,
+      }).format(new Date()),
+    );
+    test.skip(hour < 14, "점심이 끝난 뒤(KST 14시~)에만 확인할 수 있습니다");
+    const mealName = hour >= 21 ? "저녁" : "점심";
+    const s = await setup(
+      page,
+      context,
+      baseURL!,
+      `where${test.info().project.name}`,
+    );
+    try {
+      await page.goto("/today");
+      await expect(page.locator(".lm-today-deck article h2")).toBeVisible({
+        timeout: 20_000,
+      });
+      const where = page.getByRole("region", { name: `${mealName} 기록` });
+      if (
+        (await page
+          .getByRole("button", { name: /^근처 \d+곳 보기$/ })
+          .count()) === 0
+      )
+        test.skip(true, "NEXT_PUBLIC_DECIDE=true 서버가 아닙니다");
+      await expect(
+        where.getByRole("heading", { name: `${mealName} 어디서 드셨어요?` }),
+      ).toBeVisible({ timeout: 15_000 });
+      await shot(page, "where");
+
+      await where
+        .getByRole("button", { name: "근처 식당 목록에서 찾기" })
+        .click();
+      const row = page.locator("ul[role=tabpanel] > li").first();
+      const name = (
+        await row.locator(".type-label").first().innerText()
+      ).trim();
+      await row.locator("button").click();
+      await page
+        .getByRole("dialog", { name })
+        .getByRole("button", { name: /갈게요$/ })
+        .click();
+
+      // 홈으로 돌아오고, 그 끼니 후보가 생기며, 같은 날 질문 띠가 묻는다
+      await expect(page.locator(".lm-today-deck article h2")).toBeVisible();
+      await expect
+        .poll(async () =>
+          (
+            await readOwn<{ meal: string; source: string }[]>(
+              env!,
+              s.token,
+              "visits?select=meal,source&status=eq.candidate",
+            )
+          ).map((r) => `${r.meal}:${r.source}`),
+        )
+        .toEqual([`${hour >= 21 ? "dinner" : "lunch"}:rec`]);
+      await expect(where).toHaveCount(0);
+      await expect(
+        page.getByText(
+          new RegExp(`^${mealName}(에 가신 곳은| .+,) 어땠어요\\?$`),
+        ),
+      ).toBeVisible({ timeout: 15_000 });
+      await shot(page, "same-day");
+      await page.getByRole("button", { name: "좋았어요" }).first().click();
+      await expect(page.getByText("알려 줘서 고마워요")).toBeVisible();
+    } finally {
+      await s.cleanup();
+    }
+  });
 });

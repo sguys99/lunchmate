@@ -11,8 +11,8 @@
 // 바렐(@/lib/time) 대신 파일을 직접 가져온다: 홈 첫 로드에 들어가는 바렐 모듈에 공휴일 판정이 끌려 들어가지 않게(bundle-log 2026-11-01)
 import { FEEDBACK_WINDOW_MS, LATE_ANSWER_DAYS } from "@/lib/time/constants";
 import { dateKeyDiff, isWithinBusinessWindow } from "@/lib/time/holidays";
-import { kstDateKey } from "@/lib/time/kst";
-import type { Meal } from "@/lib/time/meal";
+import { kstDateKey, kstMinutesOfDay } from "@/lib/time/kst";
+import { MEAL_END_MINUTES, type Meal } from "@/lib/time/meal";
 
 export type VisitStatus = "candidate" | "visited" | "not_visited";
 export type VisitSource = "rec" | "poll" | "map" | "detail";
@@ -72,13 +72,30 @@ export function isAskableVisit(v: TargetFields, now: Date): boolean {
 }
 
 /**
+ * 같은 날 물을 수 있는 방문인가(FB-01 같은 날, D-48): 오늘 답 없는 후보이고 그 끼니가 끝났다.
+ * 결정(여기로 갈게요)이나 길찾기로 생긴 오늘 후보를 다음 날까지 기다리지 않고 그날 묻는다.
+ */
+export function isSameDayAskable(
+  v: TargetFields & { readonly meal?: Meal },
+  now: Date,
+): boolean {
+  if (v.status !== "candidate" || v.meal === undefined) return false;
+  if (v.visitedOn !== kstDateKey(now)) return false;
+  return kstMinutesOfDay(now) >= MEAL_END_MINUTES[v.meal];
+}
+
+/**
  * 홈 띠가 물을 방문. 없으면 null.
  * alreadyPromptedToday를 넘기지 않으면 visits의 feedback_requested_at으로 판정한다.
  */
-export function pickFeedbackTarget<V extends TargetFields>(
+export function pickFeedbackTarget<
+  V extends TargetFields & { readonly meal?: Meal },
+>(
   visits: readonly V[],
   now: Date,
   alreadyPromptedToday: boolean = wasPromptedToday(visits, now),
+  /** 같은 날 질문(FB-01, D-48, flags.decideButton). 끄면 지금처럼 오늘 이전 방문만 */
+  sameDay = false,
 ): FeedbackTarget<V> | null {
   const today = kstDateKey(now);
   const byRecent = [...visits].sort(
@@ -89,7 +106,9 @@ export function pickFeedbackTarget<V extends TargetFields>(
   );
   if (repeat) return { visit: repeat, isNewPrompt: false };
   if (alreadyPromptedToday) return null;
-  const next = byRecent.find((v) => isAskableVisit(v, now));
+  const next = byRecent.find(
+    (v) => isAskableVisit(v, now) || (sameDay && isSameDayAskable(v, now)),
+  );
   return next ? { visit: next, isNewPrompt: true } : null;
 }
 
@@ -113,7 +132,10 @@ export function canWriteReviewFor(
   return days >= 0 && days <= LATE_ANSWER_DAYS;
 }
 
-type OpenVisitFields = Pick<MyVisit, "id" | "status" | "visitedOn" | "createdAt"> & {
+type OpenVisitFields = Pick<
+  MyVisit,
+  "id" | "status" | "visitedOn" | "createdAt"
+> & {
   readonly review: unknown;
 };
 

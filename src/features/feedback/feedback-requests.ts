@@ -44,7 +44,10 @@ const price = z
   .min(REVIEW_PRICE_MIN)
   .max(REVIEW_PRICE_MAX)
   .nullable();
-const tags = z.array(z.enum(REVIEW_TAGS)).max(REVIEW_TAGS.length).refine(unique);
+const tags = z
+  .array(z.enum(REVIEW_TAGS))
+  .max(REVIEW_TAGS.length)
+  .refine(unique);
 /** 한 줄 후기: 앞뒤 공백 제거, 줄바꿈과 제어 문자 없음, 100자, 금칙어 없음. 빈 글은 null(글 없음) */
 const body = withoutBannedContent(
   z
@@ -104,7 +107,8 @@ export type WriteFromDetailRequest = z.input<typeof writeFromDetailSchema>;
 export function parseInput<S extends z.ZodType>(
   schema: S,
   raw: unknown,
-): { ok: true; data: z.output<S> } | { ok: false; error: "banned" | "invalid" } {
+):
+  { ok: true; data: z.output<S> } | { ok: false; error: "banned" | "invalid" } {
   const parsed = schema.safeParse(raw);
   if (parsed.success) return { ok: true, data: parsed.data };
   return {
@@ -384,7 +388,8 @@ export async function writeFromDetail(
   const review = await deps.insertReview(userId, visitIdValue, row);
   if (!review.error && review.id)
     return { ok: true, reviewId: review.id, visitId: visitIdValue };
-  if (createdVisit) await deps.deleteVisit(userId, visitIdValue).catch(() => {});
+  if (createdVisit)
+    await deps.deleteVisit(userId, visitIdValue).catch(() => {});
   return mapPgError(review.error) ?? fail("save");
 }
 

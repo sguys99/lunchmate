@@ -5,6 +5,7 @@ import {
   canWriteReviewFor,
   feedbackBandMode,
   isAskableVisit,
+  isSameDayAskable,
   pickFeedbackTarget,
   pickOpenVisit,
   todayWriteOffer,
@@ -159,12 +160,18 @@ describe("canAnswerLate (나 탭 14일)", () => {
 
 describe("feedbackBandMode (D-11 안건 2)", () => {
   it.each([
-    [{ hasTarget: true, answered: false, directionsClickedToday: false }, "ask"],
+    [
+      { hasTarget: true, answered: false, directionsClickedToday: false },
+      "ask",
+    ],
     [
       { hasTarget: true, answered: false, directionsClickedToday: true },
       "collapsed",
     ],
-    [{ hasTarget: true, answered: true, directionsClickedToday: true }, "thanks"],
+    [
+      { hasTarget: true, answered: true, directionsClickedToday: true },
+      "thanks",
+    ],
     [
       { hasTarget: false, answered: false, directionsClickedToday: false },
       "hidden",
@@ -176,17 +183,25 @@ describe("feedbackBandMode (D-11 안건 2)", () => {
 
 describe("상세 쓰기가 붙일 방문과 오늘 후기 쓰기 (2026-11-01)", () => {
   const now = kst(2026, 11, 4, 12, 30);
-  const latest = { createdAt: kst(2026, 10, 30, 13).toISOString(), visitedOn: "2026-10-30" };
+  const latest = {
+    createdAt: kst(2026, 10, 30, 13).toISOString(),
+    visitedOn: "2026-10-30",
+  };
 
   it("마지막 후기 뒤의 답 없는 후보 중 가장 최근 것을 고른다", () => {
     const older = visit(kst(2026, 11, 2, 12));
     const newer = visit(kst(2026, 11, 3, 12));
-    expect(pickOpenVisit([older, newer], latest.createdAt, now)?.id).toBe(newer.id);
+    expect(pickOpenVisit([older, newer], latest.createdAt, now)?.id).toBe(
+      newer.id,
+    );
   });
   it("후기 전 후보, 답한 방문, 안 갔어요, 14일 지난 방문은 고르지 않는다", () => {
     const visits = [
       visit(kst(2026, 10, 29, 12)),
-      visit(kst(2026, 11, 3, 12), { status: "visited", review: { id: "r", rating: "up" } }),
+      visit(kst(2026, 11, 3, 12), {
+        status: "visited",
+        review: { id: "r", rating: "up" },
+      }),
       visit(kst(2026, 11, 3, 18), { status: "not_visited" }),
     ];
     expect(pickOpenVisit(visits, latest.createdAt, now)).toBeNull();
@@ -208,9 +223,49 @@ describe("상세 쓰기가 붙일 방문과 오늘 후기 쓰기 (2026-11-01)", 
     expect(
       todayWriteOffer(
         [],
-        { createdAt: kst(2026, 11, 4, 12).toISOString(), visitedOn: "2026-11-04" },
+        {
+          createdAt: kst(2026, 11, 4, 12).toISOString(),
+          visitedOn: "2026-11-04",
+        },
         now,
       ),
+    ).toBeNull();
+  });
+});
+
+describe("같은 날 질문 (FB-01 같은 날, D-48)", () => {
+  it("점심은 14시, 저녁은 21시(KST)가 지나야 그날 묻는다", () => {
+    const lunch = visit(kst(2026, 12, 3, 11, 50));
+    expect(isSameDayAskable(lunch, kst(2026, 12, 3, 13, 59))).toBe(false);
+    expect(isSameDayAskable(lunch, kst(2026, 12, 3, 14, 0))).toBe(true);
+    const dinner = visit(kst(2026, 12, 3, 18), { meal: "dinner" });
+    expect(isSameDayAskable(dinner, kst(2026, 12, 3, 20, 59))).toBe(false);
+    expect(isSameDayAskable(dinner, kst(2026, 12, 3, 21, 0))).toBe(true);
+  });
+  it("답한 방문, 다른 날 방문은 같은 날 규칙으로 묻지 않는다", () => {
+    const now = kst(2026, 12, 3, 15);
+    expect(
+      isSameDayAskable(visit(kst(2026, 12, 3, 12), { status: "visited" }), now),
+    ).toBe(false);
+    expect(isSameDayAskable(visit(kst(2026, 12, 2, 12)), now)).toBe(false);
+  });
+  it("sameDay를 켜면 오늘 끝난 끼니 방문을 고르고, 끄면 지금처럼 고르지 않는다", () => {
+    const v = visit(kst(2026, 12, 3, 12));
+    const now = kst(2026, 12, 3, 15);
+    expect(pickFeedbackTarget([v], now)).toBeNull();
+    expect(pickFeedbackTarget([v], now, undefined, true)).toEqual({
+      visit: v,
+      isNewPrompt: true,
+    });
+  });
+  it("하루 한 번 규칙은 같다: 오늘 이미 물었으면 같은 날 방문도 새로 묻지 않는다", () => {
+    const asked = visit(kst(2026, 12, 2, 12), {
+      status: "visited",
+      feedbackRequestedAt: kst(2026, 12, 3, 9).toISOString(),
+    });
+    const today = visit(kst(2026, 12, 3, 12));
+    expect(
+      pickFeedbackTarget([asked, today], kst(2026, 12, 3, 15), undefined, true),
     ).toBeNull();
   });
 });

@@ -343,6 +343,7 @@ export default function FeedbackBand({
         name={place?.name ?? null}
         category={place?.category ?? null}
         placeUrl={placeUrl}
+        todayMeal={visit.visitedOn === todayKey ? visit.meal : null}
         onAnswer={(a) => void send(a, visit)}
       />
     );
@@ -393,11 +394,14 @@ function Ask({
   name,
   category,
   placeUrl,
+  todayMeal,
   onAnswer,
 }: {
   name: string | null;
   category: CategorySlug | null;
   placeUrl: string;
+  /** 오늘 끝난 끼니를 같은 날 묻는 띠면 그 끼니(FB-01 같은 날, D-48). 아니면 null("어제 간") */
+  todayMeal: "lunch" | "dinner" | null;
   onAnswer: (a: BandAnswer) => void;
 }) {
   const named = name !== null && category !== null;
@@ -439,7 +443,13 @@ function Ask({
         )}
         <div className="flex min-w-0 flex-1 flex-col items-start">
           <h2 className="type-body-sm break-keep">
-            {named ? copy.question(name) : copy.questionUnnamed}
+            {todayMeal
+              ? named
+                ? copy.questionToday(todayMeal, name)
+                : copy.questionTodayUnnamed(todayMeal)
+              : named
+                ? copy.question(name)
+                : copy.questionUnnamed}
           </h2>
           {named ? links : null}
         </div>

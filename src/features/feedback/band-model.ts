@@ -60,7 +60,10 @@ export function directedToday(
 }
 
 /** 서버가 고른 물을 방문 (feedbackBandAction target) */
-export type BandTarget = { readonly visitId: string; readonly isNewPrompt: boolean };
+export type BandTarget = {
+  readonly visitId: string;
+  readonly isNewPrompt: boolean;
+};
 
 export function bandView(input: {
   visits: readonly MyVisit[];
@@ -86,7 +89,12 @@ export function bandView(input: {
   if (target && targetVisit) {
     // feedback-target.ts feedbackBandMode와 같은 규칙(D-11 안건 2)
     return {
-      kind: directedToday(visits, now, input.directedLocal) ? "collapsed" : "ask",
+      // 오늘 방문을 같은 날 묻는 띠(FB-01 같은 날, D-48)는 접지 않는다. 접는 규칙은 지난 방문을 두고 오늘 길찾기했을 때다
+      kind:
+        targetVisit.visitedOn !== kstDateKey(now) &&
+        directedToday(visits, now, input.directedLocal)
+          ? "collapsed"
+          : "ask",
       visit: targetVisit,
       isNewPrompt: target.isNewPrompt,
     };

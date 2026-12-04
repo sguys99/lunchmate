@@ -49,7 +49,7 @@ import { DEFAULT_MAP_CENTER } from "@/lib/map/constants";
 import type { DirectionsOrigin } from "@/lib/naver/directions";
 import { useOnlineStatus } from "@/lib/network";
 import type { RecoHistory, RecoSettings } from "@/lib/reco/types";
-import { getMeal, kstDateKey, type Meal } from "@/lib/time";
+import { endedMeal, getMeal, kstDateKey, type Meal } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import {
   afterLocate,
@@ -87,7 +87,7 @@ import { RELAXED_BUDGET_KRW, useTodaySession } from "./today-store";
 import { preloadDirections, useCardDirections } from "./use-card-directions";
 import { useReducedMotion } from "./use-reduced-motion";
 import { DecidePick } from "./decide-pick";
-import { useDecision } from "./use-decision";
+import { useDecision, useMealDecided } from "./use-decision";
 import "./today.css";
 
 const copy = homeCopy.today;
@@ -131,6 +131,16 @@ const loadDetail = () => import("./today-detail");
 const TodayDetail = lazy(loadDetail);
 /** 근처 식당 목록(REC-14, D-48). 링크에 손이 닿을 때 미리 받는다 */
 const loadNearby = () => import("./nearby-list");
+/** "어디서 드셨어요?" 띠(FB-08). 조건이 맞을 때만 받는다 */
+const WhereBand = lazy(() => import("./where-band"));
+const WHERE_DISMISSED_KEY = "lm-where-dismissed";
+function readWhereDismissed(): string | null {
+  try {
+    return window.localStorage.getItem(WHERE_DISMISSED_KEY);
+  } catch {
+    return null;
+  }
+}
 const NearbyList = lazy(loadNearby);
 const preloadDetail = () => {
   void loadDetail().then(
@@ -442,11 +452,31 @@ export function TodayScreen({
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, [nearbyOpen]);
-  const openNearby = () => {
+  const openNearby = (forMeal: Meal | null = null) => {
+    setNearbyMeal(forMeal);
     window.history.pushState({ lmNearby: true }, "");
     setNearbyOpen(true);
     window.scrollTo({ top: 0 });
   };
+  /* ---------- "어디서 드셨어요?" (FB-08, D-48) ---------- */
+  const todayKey = kstDateKey(now);
+  const ended = decide && data.signedIn && online ? endedMeal(now) : null;
+  const endedDecided = useMealDecided(ended, todayKey, ended !== null);
+  // 안 먹었어요, 고른 뒤: 그날 그 끼니는 다시 묻지 않는다(이 기기 편의 값, 날짜와 끼니만)
+  const [whereDismissed, setWhereDismissed] = useState<string | null>(() =>
+    typeof window === "undefined" ? null : readWhereDismissed(),
+  );
+  const whereKey = ended ? `${todayKey}:${ended}` : null;
+  const dismissWhere = () => {
+    if (!whereKey) return;
+    setWhereDismissed(whereKey);
+    try {
+      window.localStorage.setItem(WHERE_DISMISSED_KEY, whereKey);
+    } catch {}
+  };
+  const showWhere =
+    ended !== null && endedDecided === false && whereDismissed !== whereKey;
+  const [nearbyMeal, setNearbyMeal] = useState<Meal | null>(null);
   const decidedHere =
     decide &&
     decision.decidedId !== null &&
@@ -769,7 +799,7 @@ export function TodayScreen({
         nearbyBase ? (
           <button
             type="button"
-            onClick={openNearby}
+            onClick={() => openNearby()}
             onPointerEnter={() => void loadNearby()}
             onFocus={() => void loadNearby()}
             className={cn(
@@ -1102,6 +1132,13 @@ export function TodayScreen({
             busy={decision.busy}
             onDecide={(t) => {
               const rank = cards.findIndex((c) => c.id === t.id);
+              // "어디서 드셨어요?"에서 연 목록은 지난 끼니로 기록한다(FB-08)
+              if (nearbyMeal && nearbyMeal !== meal) {
+                void decision.decide(t, null, "ask", nearbyMeal);
+                dismissWhere();
+                window.history.back();
+                return;
+              }
               void decision.decide(t, rank === -1 ? null : rank + 1, "list");
             }}
             onCancel={(t) => void decision.cancel(t)}
@@ -1132,13 +1169,35 @@ export function TodayScreen({
         anchorPending={locating}
         directedToday={session.directedOn === kstDateKey(now)}
         whenHidden={
-          // 설정을 건너뛴 사용자에게 가입 7일 안 취향 띠(T9.17, D-39). 피드백 띠가 없는 날에만 그 자리에
-          shouldShowTastePrompt({
-            tastePrompt: data.tastePrompt,
-            avoidCount: data.avoid.length,
-            likedCount: data.liked.length,
-            now,
-          }) ? (
+          // 결정 없이 끝난 끼니(FB-08, D-48)가 먼저, 그다음 설정을 건너뛴 사용자 취향 띠(T9.17, D-39). 피드백 띠가 없는 날에만 그 자리에
+          showWhere && ended ? (
+            <Suspense fallback={null}>
+              <WhereBand
+                meal={ended}
+                picks={
+                  ended === meal
+                    ? cards.map((c) => ({
+                        id: c.id,
+                        name: c.name,
+                        placeUrl: c.placeUrl,
+                      }))
+                    : []
+                }
+                onPick={(t, rank) => {
+                  void decision.decide(t, rank, "ask", ended);
+                  dismissWhere();
+                }}
+                onOther={() => openNearby(ended)}
+                onNone={dismissWhere}
+                className="mt-3"
+              />
+            </Suspense>
+          ) : shouldShowTastePrompt({
+              tastePrompt: data.tastePrompt,
+              avoidCount: data.avoid.length,
+              likedCount: data.liked.length,
+              now,
+            }) ? (
             <TasteBandSlot className="mt-3" />
           ) : null
         }

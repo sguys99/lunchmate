@@ -101,7 +101,7 @@ describe("submitReview", () => {
     const d = deps();
     const r = await submitReview(
       { kind: "details", reviewId: "r1", rating: "down" },
-      { ...EMPTY_DRAFT, priceKrw: 8_500, body: "  " , tags: ["quiet"]},
+      { ...EMPTY_DRAFT, priceKrw: 8_500, body: "  ", tags: ["quiet"] },
       d,
     );
     expect(r).toEqual({ ok: true, reviewId: "r1", rating: "down" });
@@ -157,11 +157,22 @@ describe("submitReview", () => {
 
   it("접힌 줄: 세부가 실패하면 저장된 후기 id를 돌려주고, 다시 보내기는 세부만", async () => {
     const failing = deps({
-      updateReview: vi.fn(async () => ({ ok: false as const, error: "banned" as const })),
+      updateReview: vi.fn(async () => ({
+        ok: false as const,
+        error: "banned" as const,
+      })),
     });
     const draft = { ...EMPTY_DRAFT, rating: "up" as const, body: "나쁜 말" };
-    const r = await submitReview({ kind: "rate", visitId: "v1" }, draft, failing);
-    expect(r).toMatchObject({ ok: false, error: "banned", savedReviewId: "r-new" });
+    const r = await submitReview(
+      { kind: "rate", visitId: "v1" },
+      draft,
+      failing,
+    );
+    expect(r).toMatchObject({
+      ok: false,
+      error: "banned",
+      savedReviewId: "r-new",
+    });
 
     const again = deps();
     await submitReview({ kind: "rate", visitId: "v1" }, draft, again, "r-new");
@@ -248,9 +259,9 @@ describe("시트 저장의 feedback_submitted 목록 (stage, 2026-11-01)", () =>
     ]);
   });
   it("수정(edit)은 세부가 비어도 detail 하나", () => {
-    expect(stages({ kind: "edit", reviewId: review.id, review }, bare)).toEqual([
-      "detail",
-    ]);
+    expect(stages({ kind: "edit", reviewId: review.id, review }, bare)).toEqual(
+      ["detail"],
+    );
   });
   it("tap 속성은 세부가 비어 있다", () => {
     const events = feedbackSubmittedEvents(

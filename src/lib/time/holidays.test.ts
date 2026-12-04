@@ -65,15 +65,15 @@ describe("businessMsBetween", () => {
     );
   });
   it("토요일 방문은 월요일 0시부터 센다", () => {
-    expect(
-      businessMsBetween(kst(2026, 11, 7, 12), kst(2026, 11, 9, 10)),
-    ).toBe(10 * HOUR_MS);
+    expect(businessMsBetween(kst(2026, 11, 7, 12), kst(2026, 11, 9, 10))).toBe(
+      10 * HOUR_MS,
+    );
   });
   it("추석 연휴와 개천절 대체공휴일을 건너뛴다", () => {
     // 수 9/23 12~24시 12시간 + 목~토 추석, 일요일 0 + 월 9/28 0~12시 12시간
-    expect(
-      businessMsBetween(kst(2026, 9, 23, 12), kst(2026, 9, 28, 12)),
-    ).toBe(24 * HOUR_MS);
+    expect(businessMsBetween(kst(2026, 9, 23, 12), kst(2026, 9, 28, 12))).toBe(
+      24 * HOUR_MS,
+    );
   });
   it("거꾸로면 0", () => {
     expect(businessMsBetween(kst(2026, 11, 4), kst(2026, 11, 3))).toBe(0);
@@ -83,9 +83,9 @@ describe("businessMsBetween", () => {
 describe("isWithinBusinessWindow (FB-04 48시간)", () => {
   const fri = kst(2026, 11, 6, 12, 30);
   it("금요일 점심 방문은 월요일 내내, 화요일 12:30 전까지 묻는다", () => {
-    expect(isWithinBusinessWindow(fri, 48 * HOUR_MS, kst(2026, 11, 9, 23))).toBe(
-      true,
-    );
+    expect(
+      isWithinBusinessWindow(fri, 48 * HOUR_MS, kst(2026, 11, 9, 23)),
+    ).toBe(true);
     expect(
       isWithinBusinessWindow(fri, 48 * HOUR_MS, kst(2026, 11, 10, 12, 29)),
     ).toBe(true);

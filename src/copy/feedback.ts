@@ -36,6 +36,11 @@ export const feedbackCopy = {
     loading: "어제 식사 정보를 불러오는 중입니다.",
     question: (name: string) => `어제 간 ${name}, 어땠어요?`,
     questionUnnamed: "어제 가신 곳은 어땠어요?",
+    /** 같은 날 질문(FB-01, D-48): 오늘 끝난 끼니의 방문 */
+    questionToday: (meal: "lunch" | "dinner", name: string) =>
+      `${meal === "lunch" ? "점심" : "저녁"} ${name}, 어땠어요?`,
+    questionTodayUnnamed: (meal: "lunch" | "dinner") =>
+      `${meal === "lunch" ? "점심" : "저녁"}에 가신 곳은 어땠어요?`,
     kakaoMap: "카카오맵에서 보기",
     kakaoMapLabel: "어제 간 곳을 카카오맵에서 보기, 새 창",
     thanks: "알려 줘서 고마워요",

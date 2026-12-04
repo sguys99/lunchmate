@@ -24,7 +24,11 @@ const STATUSES = new Set(["candidate", "visited", "not_visited"]);
 const isRating = (v: string): v is ReviewRating => v === "up" || v === "down";
 
 export function toMyVisit(row: MyVisitRow): MyVisit | null {
-  if (!MEALS.has(row.meal) || !SOURCES.has(row.source) || !STATUSES.has(row.status))
+  if (
+    !MEALS.has(row.meal) ||
+    !SOURCES.has(row.source) ||
+    !STATUSES.has(row.status)
+  )
     return null;
   const review =
     row.reviews && isRating(row.reviews.rating)
@@ -101,18 +105,30 @@ export function toMyReview(row: MyReviewRow): MyReview | null {
 
 /** my_daily_limits 결과 (D-13 안건 12: 열 때 미리 알림) */
 export type DailyLimits = Readonly<
-  Record<"reviews" | "reports" | "deals", { used: number; limit: number; remaining: number }>
+  Record<
+    "reviews" | "reports" | "deals",
+    { used: number; limit: number; remaining: number }
+  >
 >;
 
 export function toDailyLimits(
-  rows: readonly { bucket: string; used: number; limit_count: number; remaining: number }[],
+  rows: readonly {
+    bucket: string;
+    used: number;
+    limit_count: number;
+    remaining: number;
+  }[],
 ): DailyLimits | null {
   const pick = (b: string) => rows.find((r) => r.bucket === b);
   const reviews = pick("reviews");
   const reports = pick("reports");
   const deals = pick("deals");
   if (!reviews || !reports || !deals) return null;
-  const one = (r: { used: number; limit_count: number; remaining: number }) => ({
+  const one = (r: {
+    used: number;
+    limit_count: number;
+    remaining: number;
+  }) => ({
     used: r.used,
     limit: r.limit_count,
     remaining: r.remaining,

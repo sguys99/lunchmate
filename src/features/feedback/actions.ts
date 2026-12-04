@@ -353,7 +353,12 @@ export async function feedbackBandAction(): Promise<FeedbackBandResult> {
   };
   const result = await myVisitsAction(range);
   if (!result.signedIn) return result;
-  const target = pickFeedbackTarget(result.visits, now);
+  const target = pickFeedbackTarget(
+    result.visits,
+    now,
+    undefined,
+    isEnabled("decideButton"),
+  );
   return {
     signedIn: true,
     visits: result.visits,

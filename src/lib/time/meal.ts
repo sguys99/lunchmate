@@ -24,3 +24,14 @@ export function isLunchPeak(now: Date): boolean {
     minutes >= LUNCH_PEAK_START_MINUTES && minutes < LUNCH_PEAK_END_MINUTES
   );
 }
+
+/** 끼니가 끝났다고 보는 KST 시각(분). 점심 14시, 저녁 21시 (FB-01 같은 날 질문, FB-08, D-48) */
+export const MEAL_END_MINUTES = { lunch: 14 * 60, dinner: 21 * 60 } as const;
+
+/** 지금 막 끝난 끼니(오늘). 21시 뒤는 저녁, 14시 뒤는 점심, 그 전은 null */
+export function endedMeal(now: Date): Meal | null {
+  const m = kstMinutesOfDay(now);
+  if (m >= MEAL_END_MINUTES.dinner) return "dinner";
+  if (m >= MEAL_END_MINUTES.lunch) return "lunch";
+  return null;
+}

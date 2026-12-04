@@ -253,8 +253,12 @@ function ReviewForm({
     if (menuResult && !menuResult.ok && menuResult.error !== "duplicate")
       void toast(menuCopy.feedback.menuFailed);
     if (menuResult?.ok) {
-      void client.invalidateQueries({ queryKey: dbKeys.placeMenus(config.placeId) });
-      void client.invalidateQueries({ queryKey: dbKeys.myReviewMenu(r.reviewId) });
+      void client.invalidateQueries({
+        queryKey: dbKeys.placeMenus(config.placeId),
+      });
+      void client.invalidateQueries({
+        queryKey: dbKeys.myReviewMenu(r.reviewId),
+      });
     }
     config.onSaved?.({ reviewId: r.reviewId, rating: r.rating, draft });
     setBusy(false);

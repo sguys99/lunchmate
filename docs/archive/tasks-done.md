@@ -519,6 +519,7 @@
 - [x] T11.3 (12/04 완료, D-48 B: 큰 카드 윗줄 더 보기 옆과 대안 줄 왼쪽 원(DecidePick, 터치 44, 원 28), 고른 곳 success 테두리와 "오늘 ○○으로 정했습니다" 줄(role status), 나머지 흐림, 대안 원은 큰 카드로 올린 뒤 결정. 첫 결정 전 대안 제목 자리 "원을 눌러 갈 곳을 정해요". 성공 토스트는 길찾기를 가려 뺌. useDecision(액션 묶음 지연 로딩), place_decided, place_decision_cancelled. 플래그 decideButton(NEXT_PUBLIC_DECIDE). e2e decide.spec 390, 1280 통과, 캡처 docs/design/shots/t11-3-impl) 홈 카드 결정 UI (REC-13)
 - [x] T11.4 (12/04 완료, my-tally.ts: 횟수 = visited + candidate, 마지막 방문, 내 표시 다시 안 갈 곳 > 즐겨찾기 > 최근 평가, 기록 요약 5개. 조회 myPlaceTallyAction(근처 place_id 최대 45곳, 기간 제한 없음, 본인 행만, /api/read 표). 단위 테스트 6) 내 기록 집계 순수 함수
 - [x] T11.5 (12/04 완료, D-48 목록 A: 홈 제목 줄 날짜 자리 "근처 N곳 보기" → 홈 안 한 화면(뒤로 가기 popstate). 후보는 홈 카카오 결과에서 기피, 끼니 성격만 뺌(nearby-rows.ts, engine 묶음), 다시 안 갈 곳은 흐리게. 탭 3 + 정렬 3, 행 오른쪽 횟수와 내 표시. 행 → 내 기록 Drawer(숫자 3칸, 최근 5, 여기로 갈게요, 식당 정보). 목록에서 정하면 방문 출처 map, place_decided source list. 추천 밖으로 정하면 홈 카드 위 결정 한 줄 + 취소. nearby_list_opened. 단위 2, e2e 1(390, 1280, 다크 캡처)) 근처 목록 화면과 목록 결정 (REC-14)
+- [x] T11.6 (12/04 완료, 같은 날 질문: pickFeedbackTarget sameDay(플래그 decideButton일 때 서버 띠), 점심 14시, 저녁 21시 뒤 오늘 답 없는 후보를 그날 묻고 "점심 ○○, 어땠어요?". 오늘 방문을 묻는 띠는 접지 않음. 하루 1회 그대로. FB-08 where-band: 결정 없이 끝난 끼니, 피드백 띠가 없을 때 그 자리. 칩은 화면이 그 끼니일 때만 추천 세 곳, 다른 곳은 근처 목록(그 끼니로 기록), 안 먹었어요는 그날 숨김(이 기기 localStorage 날짜와 끼니만). endedMeal, MEAL_END_MINUTES는 lib/time/meal. 단위 6, e2e 1(KST 14시 뒤에만)) 같은 날 식후 질문, 어디서 드셨어요 띠 (FB-01, FB-08)
 
 ---
 
