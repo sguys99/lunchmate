@@ -81,6 +81,24 @@ export interface AnalyticsEventMap {
     picked: "chip" | "typed";
   };
   /** 장소 이름 해석 집계(T5.12a). 개수만, place_id, 이름, 좌표는 넣지 않는다. */
+  /** 여기로 갈게요(REC-13, D-48). rank는 추천 순위(1~3), 추천 밖이면 null */
+  place_decided: {
+    place_id: string;
+    source: "rec" | "alt" | "list" | "detail" | "map" | "ask";
+    rank: number | null;
+    meal: "lunch" | "dinner";
+    algo_version: string;
+  };
+  /** 결정 취소(cancel) 또는 다른 곳으로 바꾸기(switch). minutes_since는 이 세션에서 정한 뒤 지난 분, 모르면 null */
+  place_decision_cancelled: {
+    source: "cancel" | "switch";
+    minutes_since: number | null;
+  };
+  /** 근처 식당 목록(REC-14). 숫자만 */
+  nearby_list_opened: {
+    total: number;
+    visited_count: number;
+  };
   place_names_resolved: {
     screen: string;
     total: number;

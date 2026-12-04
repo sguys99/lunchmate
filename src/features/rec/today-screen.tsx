@@ -14,6 +14,7 @@
 // 분석 이벤트(T5.39): recommendation_shown(같은 묶음 한 번), recommendation_reshuffled, card_swiped(대안을 큰 카드로),
 //   just_pick_clicked. directions_clicked와 favorite_added는 상세와 같은 흐름이 보낸다.
 import { useQuery } from "@tanstack/react-query";
+import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   lazy,
@@ -84,6 +85,8 @@ import { homeStatsQuery, preloadPlaceStats } from "./stats-query";
 import { RELAXED_BUDGET_KRW, useTodaySession } from "./today-store";
 import { preloadDirections, useCardDirections } from "./use-card-directions";
 import { useReducedMotion } from "./use-reduced-motion";
+import { DecidePick } from "./decide-pick";
+import { useDecision } from "./use-decision";
 import "./today.css";
 
 const copy = homeCopy.today;
@@ -141,6 +144,8 @@ export type TodayScreenProps = {
   onAddToPoll?: (card: TodayCard) => void;
   /** 식당 메모(T10.15, flags.userPlaceMemo): 큰 카드 메모 배지, 상세 이름표, 카카오 오류 때 즐겨찾기에서 고르기. 서버가 판정해 넘긴다 */
   placeMemo?: boolean;
+  /** 여기로 갈게요 결정(REC-13, D-48, flags.decideButton). 서버가 판정해 넘긴다 */
+  decide?: boolean;
 };
 
 /** 묶음 안 번호 순서. 묶음이 바뀌어 길이가 달라도 0..n-1의 순열이 되게 맞춘다 */
@@ -155,6 +160,7 @@ export function TodayScreen({
   showEntries,
   onAddToPoll,
   placeMemo = false,
+  decide = false,
 }: TodayScreenProps) {
   const router = useRouter();
   const session = useTodaySession();
@@ -406,6 +412,20 @@ export function TodayScreen({
   const hero = cards[heroIndex];
   const key = deckKey(cards);
   const shortage = engine && deck ? engine.shortageOf(deck.result, walk) : null;
+  /* ---------- 여기로 갈게요 (REC-13, D-48) ---------- */
+  const decision = useDecision({
+    enabled: decide,
+    meal,
+    todayKey: kstDateKey(now),
+    signedIn: data.signedIn,
+    online,
+    algoVersion: deck?.result.algoVersion ?? "",
+    onLogin: promptSave,
+  });
+  const decidedHere =
+    decide &&
+    decision.decidedId !== null &&
+    cards.some((c) => c.id === decision.decidedId);
 
   /* ---------- 지도 동기화(데스크톱 우측, @map 슬롯) ---------- */
 
@@ -830,7 +850,10 @@ export function TodayScreen({
           <div
             data-swap={swap?.phase}
             onAnimationEnd={onHeroAnimationEnd}
-            className="lm-today-hero"
+            className={cn(
+              "lm-today-hero transition-opacity duration-(--lm-duration-base) ease-standard motion-reduce:transition-none",
+              decidedHere && decision.decidedId !== hero.id && "opacity-50",
+            )}
           >
             <TodayHero
               key={hero.id}
@@ -843,16 +866,43 @@ export function TodayScreen({
               why={engine?.whyLines(hero.pick, drawnAt) ?? []}
               onDetail={openDetail}
               onDetailIntent={preloadDetail}
+              decided={decide && decision.decidedId === hero.id}
               more={
-                <CardMore
-                  card={hero}
-                  online={online}
-                  signedIn={data.signedIn}
-                  onBlocked={blockCard}
-                  onRestored={restoreCard}
-                  onLogin={promptSave}
-                  onAddToPoll={addCardToPoll}
-                />
+                <span className="flex items-center">
+                  <CardMore
+                    card={hero}
+                    online={online}
+                    signedIn={data.signedIn}
+                    onBlocked={blockCard}
+                    onRestored={restoreCard}
+                    onLogin={promptSave}
+                    onAddToPoll={addCardToPoll}
+                  />
+                  {decide ? (
+                    <DecidePick
+                      name={hero.name}
+                      on={decision.decidedId === hero.id}
+                      disabled={!online || decision.busy}
+                      onToggle={() =>
+                        decision.decidedId === hero.id
+                          ? void decision.cancel(hero)
+                          : void decision.decide(hero, 1)
+                      }
+                      className="-my-2.5 -mr-2"
+                    />
+                  ) : null}
+                </span>
+              }
+              footer={
+                decide && decision.decidedId === hero.id ? (
+                  <p
+                    role="status"
+                    className="mt-2 flex items-center gap-2 type-caption text-success"
+                  >
+                    <Check aria-hidden className="size-3.5" strokeWidth={2} />
+                    {copy.decide.decided(copy.meal[meal])}
+                  </p>
+                ) : null
               }
             />
           </div>
@@ -865,9 +915,11 @@ export function TodayScreen({
                   id="today-alt"
                   className="type-caption text-muted-foreground"
                 >
-                  {alts.length > 1
-                    ? copy.single.alternatives
-                    : copy.single.alternativesOne}
+                  {decide && data.signedIn && !decision.everDecided
+                    ? copy.decide.hint
+                    : alts.length > 1
+                      ? copy.single.alternatives
+                      : copy.single.alternativesOne}
                 </h2>
                 {pollEntries(true)}
               </div>
@@ -880,13 +932,37 @@ export function TodayScreen({
                       key={card.id}
                       data-reveal
                       style={{ "--reveal": 3 + i } as CSSProperties}
+                      className={cn(
+                        decide && "flex items-center",
+                        decidedHere &&
+                          decision.decidedId !== card.id &&
+                          "opacity-50 transition-opacity duration-(--lm-duration-base) motion-reduce:transition-none",
+                      )}
                     >
-                      <AltRow
-                        card={card}
-                        spot={spotOf(pick, idx)}
-                        order={copy.single.order(i + 2, cards.length)}
-                        onPromote={() => promote(i + 1)}
-                      />
+                      {decide ? (
+                        <DecidePick
+                          name={card.name}
+                          on={false}
+                          disabled={!online || decision.busy}
+                          onToggle={() => {
+                            promote(i + 1);
+                            void decision.decide(card, i + 2);
+                          }}
+                          className="ml-1.5"
+                        />
+                      ) : null}
+                      <div
+                        className={
+                          decide ? "min-w-0 flex-1 [&>button]:pl-1" : undefined
+                        }
+                      >
+                        <AltRow
+                          card={card}
+                          spot={spotOf(pick, idx)}
+                          order={copy.single.order(i + 2, cards.length)}
+                          onPromote={() => promote(i + 1)}
+                        />
+                      </div>
                     </li>
                   );
                 })}
@@ -965,6 +1041,9 @@ export function TodayScreen({
       ) : null}
       <p aria-live="polite" className="sr-only">
         {announcement}
+      </p>
+      <p aria-live="polite" className="sr-only">
+        {decision.note}
       </p>
       <p aria-live="polite" className="sr-only">
         {deck?.recycled ? copy.recycled : ""}

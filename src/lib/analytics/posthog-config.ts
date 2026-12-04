@@ -26,7 +26,10 @@ const URL_PROPERTY_KEY_RE = /(url|pathname|referrer|href)$/i;
 const SECRET_SEGMENT_RES = SECRET_SEGMENTS.map(
   ([prefix, label]) =>
     [
-      new RegExp(`((?:/|%2F)${prefix}(?:/|%2F))(?!${escapeRegExp(label)})[^/?#&\\s"'%]+`, "gi"),
+      new RegExp(
+        `((?:/|%2F)${prefix}(?:/|%2F))(?!${escapeRegExp(label)})[^/?#&\\s"'%]+`,
+        "gi",
+      ),
       label,
     ] as const,
 );

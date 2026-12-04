@@ -38,6 +38,9 @@ describe("이벤트 타입", () => {
       | "poll_candidate_added"
       | "place_names_resolved"
       | "menu_reported"
+      | "place_decided"
+      | "place_decision_cancelled"
+      | "nearby_list_opened"
     >();
   });
 
@@ -54,7 +57,12 @@ describe("이벤트 타입", () => {
     const noStage: AnalyticsEvent = {
       name: "feedback_submitted",
       // @ts-expect-error stage 누락
-      properties: { rating: "up", has_price: false, tag_count: 0, has_review: false },
+      properties: {
+        rating: "up",
+        has_price: false,
+        tag_count: 0,
+        has_review: false,
+      },
     };
     expect(noStage.name).toBe("feedback_submitted");
   });

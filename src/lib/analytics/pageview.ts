@@ -4,9 +4,9 @@
 // 분석 도구에 남으면 안 된다(CLAUDE.md 7장).
 
 /** 다음 세그먼트가 비밀인 경로 접두와 대체 이름. PostHog 전송 직전 필터(posthog-config.ts)도 같은 규칙을 쓴다. */
-export const SECRET_SEGMENTS: ReadonlyArray<readonly [prefix: string, label: string]> = [
-  ["poll", "[code]"],
-];
+export const SECRET_SEGMENTS: ReadonlyArray<
+  readonly [prefix: string, label: string]
+> = [["poll", "[code]"]];
 
 export function pageviewPath(pathname: string): string {
   const path = pathname.split(/[?#]/)[0] || "/";

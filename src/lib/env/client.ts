@@ -23,6 +23,7 @@ const URL_KEYS = [
 /** "true"/"false" 문자열을 boolean으로 바꾸는 키. 미설정이면 false. */
 const FLAG_KEYS = [
   "NEXT_PUBLIC_DESIGN_LAB",
+  "NEXT_PUBLIC_DECIDE",
 ] as const satisfies readonly ClientEnvKey[];
 
 type FlagKey = (typeof FLAG_KEYS)[number];
@@ -99,6 +100,7 @@ export function clientEnv(): ClientEnv {
     NEXT_PUBLIC_POSTHOG_HOST: process.env.NEXT_PUBLIC_POSTHOG_HOST,
     NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
     NEXT_PUBLIC_DESIGN_LAB: process.env.NEXT_PUBLIC_DESIGN_LAB,
+    NEXT_PUBLIC_DECIDE: process.env.NEXT_PUBLIC_DECIDE,
   };
   // 브라우저에서는 VERCEL_ENV, NEXT_PHASE를 알 수 없으므로 필수 검사는 서버 시작 시(instrumentation)에 맡긴다.
   const inBrowser = typeof window !== "undefined";

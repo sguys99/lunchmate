@@ -87,6 +87,13 @@ export const FLAGS = {
     source: { type: "const", value: true },
     owner: "T10.16 (해제: 2026-11-03 T10.16h)",
   },
+  decideButton: {
+    description:
+      '여기로 갈게요 결정(REC-13, D-48 B 고르기 표시), 근처 식당 목록(REC-14, D-48 목록 A), 같은 날 식후 질문과 "어디서 드셨어요?" 띠(FB-01, FB-08). 끄면 홈은 지금 그대로(길찾기만 방문 후보를 만든다). 11단계를 다 만들고 확인한 뒤 Vercel에 NEXT_PUBLIC_DECIDE=true를 넣어 켠다.',
+    default: false,
+    source: { type: "env", key: "NEXT_PUBLIC_DECIDE" },
+    owner: "T11.3 (해제: T11.7)",
+  },
 } as const satisfies Record<string, FlagDefinition>;
 
 export type FlagKey = keyof typeof FLAGS;

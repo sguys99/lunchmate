@@ -1,0 +1,162 @@
+// 여기로 갈게요 결정 E2E (T11.3, REC-13, AC-REC-6, D-48 B 고르기 표시).
+// 큰 카드 원을 누르면 그 끼니 방문 후보가 하나 생기고, 대안 원을 누르면 그 곳이 큰 카드로 올라오며 후보가 그 곳 하나로 바뀐다.
+// 다시 누르면 취소되어 후보가 없어진다. 길찾기는 누르지 않는다.
+// RUN_DB_E2E=1이고 NEXT_PUBLIC_DECIDE=true인 서버에서만 동작한다(클라우드 개발 DB, test_ 계정, 끝나면 정리).
+// DECIDE_SHOTS=1이면 구현 캡처(DECIDE_DARK=1이면 다크).
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { rest } from "../src/lib/supabase/rls/harness";
+import { mockRecommendSdks } from "./helpers/kakao-places-fake";
+import { loadDbE2eEnv, readOwn, signInContext } from "./helpers/session";
+
+const env = loadDbE2eEnv();
+const OFFICE = { lat: 37.5665, lng: 126.978 };
+const SHOTS = process.env.DECIDE_SHOTS === "1";
+const DARK = process.env.DECIDE_DARK === "1";
+const SHOT_DIR = join(process.cwd(), "docs/design/shots/t11-3-impl");
+test.use({ colorScheme: DARK ? "dark" : "light" });
+
+async function shot(page: Page, name: string) {
+  if (!SHOTS) return;
+  mkdirSync(SHOT_DIR, { recursive: true });
+  const size = test.info().project.name === "mobile" ? "390" : "1280";
+  await page.waitForTimeout(450);
+  await page.screenshot({
+    path: join(
+      SHOT_DIR,
+      `decide-impl__${name}__${size}__${DARK ? "dark" : "light"}.png`,
+    ),
+  });
+}
+
+async function setup(
+  page: Page,
+  context: BrowserContext,
+  baseURL: string,
+  label: string,
+) {
+  await mockRecommendSdks(page);
+  await page.addInitScript(() => {
+    addEventListener("DOMContentLoaded", () => {
+      const st = document.createElement("style");
+      st.textContent = "nextjs-portal{display:none!important}";
+      document.head.append(st);
+    });
+  });
+  const signed = await signInContext(context, env!, baseURL, label);
+  const token = signed.session.access_token;
+  const userId = signed.user.id;
+  const agreed = await rest(env!, `profiles?user_id=eq.${userId}`, {
+    method: "PATCH",
+    token,
+    body: {
+      terms_agreed_at: new Date().toISOString(),
+      birth_confirmed_at: new Date().toISOString(),
+      nickname: `test_${label}`,
+    },
+  });
+  expect(agreed.status).toBe(200);
+  await rest(env!, `preferences?user_id=eq.${userId}`, {
+    method: "PATCH",
+    token,
+    body: { taste_prompt_dismissed_at: new Date().toISOString() },
+  });
+  const office = await rest(env!, "offices", {
+    method: "POST",
+    token,
+    body: { user_id: userId, name: "회사", lat: OFFICE.lat, lng: OFFICE.lng },
+  });
+  expect(office.status).toBe(201);
+  return { token, cleanup: signed.cleanup };
+}
+
+type Visit = { place_id: string; status: string };
+
+test.describe("여기로 갈게요 (T11.3, AC-REC-6)", () => {
+  test.skip(!env, "RUN_DB_E2E=1과 개발 DB 키가 필요합니다");
+
+  test("고르기, 바꾸기, 취소: 그 끼니 후보는 늘 0개 또는 1개", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    test.setTimeout(90_000);
+    const s = await setup(
+      page,
+      context,
+      baseURL!,
+      `decide${test.info().project.name}`,
+    );
+    try {
+      await page.goto("/today");
+      const deck = page.locator(".lm-today-deck");
+      await expect(deck.locator("article h2")).toBeVisible({ timeout: 20_000 });
+      await expect(page.locator('[data-slot="loading-region"]')).toHaveCount(0);
+      const heroName = (await deck.locator("article h2").innerText()).trim();
+      const heroPick = deck.locator("article button[aria-pressed]");
+      if ((await heroPick.count()) === 0)
+        test.skip(true, "NEXT_PUBLIC_DECIDE=true 서버가 아닙니다");
+      await expect(
+        page.getByText("원을 눌러 갈 곳을 정해요"),
+      ).toBeVisible();
+      await shot(page, "before");
+
+      // 1. 큰 카드 고르기
+      await heroPick.click();
+      await expect(heroPick).toHaveAttribute("aria-pressed", "true");
+      await expect
+        .poll(
+          async () =>
+            (
+              await readOwn<Visit[]>(
+                env!,
+                s.token,
+                "visits?select=place_id,status&status=eq.candidate",
+              )
+            ).length,
+        )
+        .toBe(1);
+      await shot(page, "decided");
+
+      // 2. 대안으로 바꾸기: 그 곳이 큰 카드로 올라오고 후보는 그 곳 하나
+      const altPick = deck.locator("li button[aria-pressed]").first();
+      await altPick.click();
+      await expect(deck.locator("article h2")).not.toHaveText(heroName);
+      await expect(
+        deck.locator("article button[aria-pressed]"),
+      ).toHaveAttribute("aria-pressed", "true");
+      await expect
+        .poll(async () => {
+          const rows = await readOwn<Visit[]>(
+            env!,
+            s.token,
+            "visits?select=place_id,status&status=eq.candidate",
+          );
+          return rows.length;
+        })
+        .toBe(1);
+      await shot(page, "switched");
+
+      // 3. 다시 누르면 취소
+      await deck.locator("article button[aria-pressed]").click();
+      await expect(
+        deck.locator("article button[aria-pressed]"),
+      ).toHaveAttribute("aria-pressed", "false");
+      await expect
+        .poll(
+          async () =>
+            (
+              await readOwn<Visit[]>(
+                env!,
+                s.token,
+                "visits?select=place_id&status=eq.candidate",
+              )
+            ).length,
+        )
+        .toBe(0);
+    } finally {
+      await s.cleanup();
+    }
+  });
+});

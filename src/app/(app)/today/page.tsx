@@ -30,6 +30,7 @@ async function Today({
         data={data}
         showEntries={isEnabled("pollEntry")}
         placeMemo={isEnabled("userPlaceMemo")}
+        decide={isEnabled("decideButton")}
       />
     </>
   );

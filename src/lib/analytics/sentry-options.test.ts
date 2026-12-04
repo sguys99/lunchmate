@@ -33,9 +33,7 @@ describe("sentryBaseOptions", () => {
       options.ignoreErrors.some((re) => re.test(msg));
     expect(ignored("ResizeObserver loop limit exceeded")).toBe(true);
     expect(
-      ignored(
-        "ResizeObserver loop completed with undelivered notifications.",
-      ),
+      ignored("ResizeObserver loop completed with undelivered notifications."),
     ).toBe(true);
     // 앱 오류는 거르지 않는다
     expect(ignored("TypeError: Cannot read properties of undefined")).toBe(
@@ -47,9 +45,9 @@ describe("sentryBaseOptions", () => {
     expect(denied("chrome-extension://abcdef/content.js")).toBe(true);
     expect(denied("moz-extension://1234/inject.js")).toBe(true);
     expect(denied("safari-web-extension://x/script.js")).toBe(true);
-    expect(denied("https://lunchmate.vercel.app/_next/static/chunks/a.js")).toBe(
-      false,
-    );
+    expect(
+      denied("https://lunchmate.vercel.app/_next/static/chunks/a.js"),
+    ).toBe(false);
   });
 });
 

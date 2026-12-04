@@ -4,6 +4,7 @@
 // 하단 탭, 다시 시도, 이전/다음 같은 공통 라벨은 common.ts에 있다.
 import { badgeCopy } from "./badges";
 import { commonCopy } from "./common";
+import { withRo } from "@/lib/format/josa";
 
 const actions = {
   directions: "길찾기",
@@ -184,6 +185,20 @@ export const homeCopy = {
       /** 카드 순서 낭독 (T5.25) */
       order: (index: number, total: number) => `${total}곳 중 ${index}번째`,
       listLabel: "오늘 추천 식당",
+    },
+
+    /** 여기로 갈게요 결정 (REC-13, D-48 B 고르기 표시) */
+    decide: {
+      goTo: (name: string) => `${withRo(name)} 갈게요`,
+      cancelOf: (name: string) => `${name} 결정 취소`,
+      decided: (meal: string) => `오늘 ${meal}으로 정했습니다`,
+      /** 아직 한 번도 정하지 않은 사람에게 대안 제목 자리에서 원의 뜻을 알려 준다 */
+      hint: "원을 눌러 갈 곳을 정해요",
+      cancelled: "결정을 취소했습니다.",
+      failed: "저장하지 못했습니다. 다시 눌러 주세요.",
+      offline: "연결되면 정할 수 있습니다.",
+      /** 근처 목록 진입(REC-14). 제목 줄 날짜 자리 */
+      nearby: (n: number) => `근처 ${n}곳 보기`,
     },
   },
 } as const;
