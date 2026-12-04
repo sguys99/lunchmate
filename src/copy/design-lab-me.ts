@@ -122,7 +122,6 @@ export const meLabCopy = {
     noText: "글 없이 평가만 남겼습니다.",
   },
 
-
   /** 달력 (B) */
   calendar: {
     prev: "이전 달",
@@ -146,8 +145,7 @@ export const meLabCopy = {
   },
 
   /** 데스크톱 오른쪽 칸 */
-  side: {
-  },
+  side: {},
 
   /** 상태 */
   states: {

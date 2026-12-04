@@ -199,6 +199,11 @@ export const homeCopy = {
       offline: "연결되면 정할 수 있습니다.",
       /** 근처 목록 진입(REC-14). 제목 줄 날짜 자리 */
       nearby: (n: number) => `근처 ${n}곳 보기`,
+      nearbyLoading: "근처 식당을 불러오는 중입니다",
+      /** 추천 세 곳 밖(근처 목록, 지도 길찾기)으로 정했을 때 카드 위 한 줄 */
+      elsewhere: (name: string, meal: string) =>
+        `오늘 ${meal}은 ${withRo(name)} 정했습니다`,
+      cancel: "취소",
     },
   },
 } as const;

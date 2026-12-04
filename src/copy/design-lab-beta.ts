@@ -97,7 +97,8 @@ export const betaLabCopy = {
 
   /** 그림 이름 */
   cards: {
-    diagramShare: '공유 버튼 위치 그림. 공유 메뉴에서 "홈 화면에 추가"를 고릅니다.',
+    diagramShare:
+      '공유 버튼 위치 그림. 공유 메뉴에서 "홈 화면에 추가"를 고릅니다.',
     shareItem: "홈 화면에 추가",
     diagramMe: '나 탭 그림. 맨 위 "베타 의견 보내기" 줄을 누릅니다.',
     meRow: "베타 의견 보내기",

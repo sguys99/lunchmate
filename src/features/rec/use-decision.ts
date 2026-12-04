@@ -12,7 +12,11 @@ import { homeCopy } from "@/copy/home";
 import { track } from "@/lib/analytics/track";
 import { dbKeys } from "@/lib/query/db-keys";
 import type { Meal } from "@/lib/time";
-import type { TodayCard } from "./card-model";
+
+/** 정할 곳. 카드든 근처 목록 행이든 id, 이름(화면 문구용, 저장하지 않음), 카카오맵 링크만 */
+export type DecideTarget = { id: string; name: string; placeUrl: string };
+/** 어디서 정했나(place_decided.source). rec 큰 카드, alt 대안, list 근처 목록 */
+export type DecideFrom = "rec" | "alt" | "list";
 
 const copy = homeCopy.today;
 const loadActions = () => import("@/features/place/actions");
@@ -61,7 +65,11 @@ export function useDecision({
     setOptimistic(undefined);
   };
 
-  const decide = async (card: TodayCard, rank: number | null) => {
+  const decide = async (
+    card: DecideTarget,
+    rank: number | null,
+    from: DecideFrom = rank === 1 ? "rec" : "alt",
+  ) => {
     if (busy) return;
     if (!signedIn) return onLogin();
     if (!online) return void toast(copy.decide.offline);
@@ -75,7 +83,8 @@ export function useDecision({
         placeId: card.id,
         placeUrl: card.placeUrl,
         meal,
-        source: "rec",
+        // 근처 목록은 지도 탭과 같은 카카오 근처 검색이라 방문 출처 map(PRD REC-14, visits 값 그대로)
+        source: from === "list" ? "map" : "rec",
       });
       if (!r.ok) throw new Error(r.error);
       settle(card.id);
@@ -92,7 +101,7 @@ export function useDecision({
         name: "place_decided",
         properties: {
           place_id: card.id,
-          source: rank === 1 ? "rec" : "alt",
+          source: from,
           rank,
           meal,
           algo_version: algoVersion,
@@ -104,7 +113,7 @@ export function useDecision({
     }
   };
 
-  const cancel = async (card: TodayCard) => {
+  const cancel = async (card: DecideTarget) => {
     if (busy) return;
     if (!online) return void toast(copy.decide.offline);
     setOptimistic(null);

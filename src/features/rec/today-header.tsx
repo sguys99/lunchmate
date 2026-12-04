@@ -7,7 +7,14 @@
 // 올리브 면 버튼은 쓰지 않는다. 화면의 주 버튼은 하단 행동 줄의 "길찾기" 하나다(CLAUDE.md 6.3).
 import { Check, ChevronDown, Info, LocateFixed, MapPin } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { focusRing, hitArea44, pressMotion } from "@/components/ui/interaction";
 import { homeCopy } from "@/copy/home";
 import { getKstParts, type Meal } from "@/lib/time";
@@ -319,12 +326,15 @@ export function TodayHeader({
   now,
   onMeal,
   notice,
+  aside,
   ...menu
 }: LocationMenuProps & {
   meal: Meal;
   now: Date;
   onMeal: (meal: Meal) => void;
   notice?: string | null;
+  /** 제목 줄 오른쪽(날짜 자리). 근처 목록 링크(REC-14, D-48). 없으면 날짜와 끼니 */
+  aside?: ReactNode;
 }) {
   return (
     <header className="flex flex-col gap-3">
@@ -335,9 +345,11 @@ export function TodayHeader({
       {/* 제목과 날짜 한 줄(D-25): 한 화면(390x664)에 홈 전체가 들어가게 제목을 heading 크기로 */}
       <div className="flex items-baseline justify-between gap-3">
         <h1 className="type-heading">{copy.title}</h1>
-        <p className="type-caption text-muted-foreground">
-          {dateLine(now)} {copy.meal[meal]}
-        </p>
+        {aside ?? (
+          <p className="type-caption text-muted-foreground">
+            {dateLine(now)} {copy.meal[meal]}
+          </p>
+        )}
       </div>
       {notice ? <HeaderNotice text={notice} /> : null}
     </header>

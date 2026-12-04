@@ -97,9 +97,7 @@ test.describe("여기로 갈게요 (T11.3, AC-REC-6)", () => {
       const heroPick = deck.locator("article button[aria-pressed]");
       if ((await heroPick.count()) === 0)
         test.skip(true, "NEXT_PUBLIC_DECIDE=true 서버가 아닙니다");
-      await expect(
-        page.getByText("원을 눌러 갈 곳을 정해요"),
-      ).toBeVisible();
+      await expect(page.getByText("원을 눌러 갈 곳을 정해요")).toBeVisible();
       await shot(page, "before");
 
       // 1. 큰 카드 고르기
@@ -155,6 +153,76 @@ test.describe("여기로 갈게요 (T11.3, AC-REC-6)", () => {
             ).length,
         )
         .toBe(0);
+    } finally {
+      await s.cleanup();
+    }
+  });
+
+  test("근처 목록: 열기, 내 기록 시트, 목록에서 정하기, 뒤로 (REC-14)", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    test.setTimeout(90_000);
+    const s = await setup(
+      page,
+      context,
+      baseURL!,
+      `nearby${test.info().project.name}`,
+    );
+    try {
+      await page.goto("/today");
+      const deck = page.locator(".lm-today-deck");
+      await expect(deck.locator("article h2")).toBeVisible({ timeout: 20_000 });
+      const link = page.getByRole("button", { name: /^근처 \d+곳 보기$/ });
+      if ((await link.count()) === 0)
+        test.skip(true, "NEXT_PUBLIC_DECIDE=true 서버가 아닙니다");
+      await link.click();
+      await expect(
+        page.getByRole("heading", { name: "근처 식당" }),
+      ).toBeVisible();
+      await expect(page.getByRole("tab", { name: /^전체/ })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      const rows = page.locator("ul[role=tabpanel] > li");
+      await expect(rows.first()).toBeVisible();
+      await expect(rows.first()).toContainText("안 가봄");
+      await shot(page, "nearby");
+
+      // 마지막 행(추천 밖일 가능성이 큰 먼 곳)을 열어 정한다
+      const last = rows.last();
+      const name = (
+        await last.locator(".type-label").first().innerText()
+      ).trim();
+      await last.locator("button").click();
+      const sheet = page.getByRole("dialog", { name });
+      await expect(sheet.getByText("다녀온 횟수")).toBeVisible();
+      await shot(page, "record");
+      await sheet.getByRole("button", { name: /갈게요$/ }).click();
+      await expect(last).toContainText(/오늘 (점심|저녁)/);
+      await expect
+        .poll(async () =>
+          (
+            await readOwn<{ place_id: string; source: string }[]>(
+              env!,
+              s.token,
+              "visits?select=place_id,source&status=eq.candidate",
+            )
+          ).map((r) => r.source),
+        )
+        .toEqual(["map"]);
+      await shot(page, "nearby-decided");
+
+      // 뒤로: 홈. 추천 세 곳 밖이면 카드 위 결정 한 줄, 안이면 그 카드 원이 눌림
+      await page
+        .getByRole("button", { name: "오늘 추천으로 돌아가기" })
+        .click();
+      await expect(deck.locator("article h2")).toBeVisible();
+      const strip = page.getByRole("status").filter({ hasText: name });
+      const pressed = deck.locator('button[aria-pressed="true"]');
+      await expect(strip.or(pressed).first()).toBeVisible();
+      await shot(page, "home-after-list");
     } finally {
       await s.cleanup();
     }

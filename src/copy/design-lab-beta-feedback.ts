@@ -20,7 +20,11 @@ export const betaFeedbackLabCopy = {
     greeting: historyCopy.greeting("test_민지"),
     title: historyCopy.title,
     settings: historyCopy.header.settings,
-    tabs: [historyCopy.tabs.history, historyCopy.tabs.places, historyCopy.tabs.reviews],
+    tabs: [
+      historyCopy.tabs.history,
+      historyCopy.tabs.places,
+      historyCopy.tabs.reviews,
+    ],
     tabsLabel: historyCopy.tabs.label,
     rows: [
       { name: "정담국밥", meta: "어제 점심" },
@@ -76,7 +80,8 @@ export const betaFeedbackLabCopy = {
 
   /** 오류, 한도, 오프라인 */
   states: {
-    sendFailed: "의견을 보내지 못했습니다. 쓴 내용은 그대로 있으니 다시 보내 주세요.",
+    sendFailed:
+      "의견을 보내지 못했습니다. 쓴 내용은 그대로 있으니 다시 보내 주세요.",
     retry: "다시 보내기",
     limit: "오늘은 의견을 10번 보냈습니다. 내일 다시 보낼 수 있습니다.",
     offline:

@@ -28,6 +28,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
+import { focusRing } from "@/components/ui/interaction";
 import { homeCopy } from "@/copy/home";
 import {
   notifyLoginSoon,
@@ -128,6 +129,9 @@ const HomePollEntries = lazy(
 /** "상세" 바텀시트(T5.20). 처음 누를 때 받는다(시트 진입점, 상세 문구, 빈 집계가 홈 첫 로드 밖) */
 const loadDetail = () => import("./today-detail");
 const TodayDetail = lazy(loadDetail);
+/** 근처 식당 목록(REC-14, D-48). 링크에 손이 닿을 때 미리 받는다 */
+const loadNearby = () => import("./nearby-list");
+const NearbyList = lazy(loadNearby);
 const preloadDetail = () => {
   void loadDetail().then(
     (m) => m.preload(),
@@ -422,6 +426,27 @@ export function TodayScreen({
     algoVersion: deck?.result.algoVersion ?? "",
     onLogin: promptSave,
   });
+  /* ---------- 근처 식당 목록 (REC-14, D-48) ---------- */
+  const [nearbyOpen, setNearbyOpen] = useState(false);
+  const nearbyBase = useMemo(
+    () =>
+      decide && engine && candidates
+        ? engine.nearbyRows(candidates, placesById, settings, now)
+        : null,
+    [decide, engine, candidates, placesById, settings, now],
+  );
+  // 브라우저 뒤로 가기로 닫는다(목록은 홈 안의 한 화면이라 주소는 그대로)
+  useEffect(() => {
+    if (!nearbyOpen) return;
+    const onPop = () => setNearbyOpen(false);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [nearbyOpen]);
+  const openNearby = () => {
+    window.history.pushState({ lmNearby: true }, "");
+    setNearbyOpen(true);
+    window.scrollTo({ top: 0 });
+  };
   const decidedHere =
     decide &&
     decision.decidedId !== null &&
@@ -740,6 +765,22 @@ export function TodayScreen({
       onChoose={chooseBase}
       onSaveOffice={loginOpen ? promptSave : undefined}
       notice={noticeText(session.notice)}
+      aside={
+        nearbyBase ? (
+          <button
+            type="button"
+            onClick={openNearby}
+            onPointerEnter={() => void loadNearby()}
+            onFocus={() => void loadNearby()}
+            className={cn(
+              "-my-3 inline-flex min-h-11 items-center rounded-sm type-caption text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground",
+              focusRing,
+            )}
+          >
+            {copy.decide.nearby(nearbyBase.length)}
+          </button>
+        ) : undefined
+      }
     />
   );
 
@@ -847,6 +888,41 @@ export function TodayScreen({
           onAnimationEnd={onDeckAnimationEnd}
           className="lm-today-deck mt-3 flex flex-col pb-2"
         >
+          {decide && decision.decidedId && !decidedHere
+            ? (() => {
+                const p = placesById.get(decision.decidedId);
+                if (!p) return null;
+                const target = { id: p.id, name: p.name, placeUrl: p.placeUrl };
+                return (
+                  <p
+                    role="status"
+                    className="mb-3 flex min-h-11 items-center justify-between gap-3 rounded-card border border-success px-4 type-body-sm"
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Check
+                        aria-hidden
+                        className="size-4 shrink-0 text-success"
+                        strokeWidth={2}
+                      />
+                      <span className="truncate">
+                        {copy.decide.elsewhere(p.name, copy.meal[meal])}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={copy.decide.cancelOf(p.name)}
+                      onClick={() => void decision.cancel(target)}
+                      className={cn(
+                        "-mr-1 inline-flex min-h-11 shrink-0 items-center rounded-sm px-1 type-caption text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground",
+                        focusRing,
+                      )}
+                    >
+                      {copy.decide.cancel}
+                    </button>
+                  </p>
+                );
+              })()
+            : null}
           <div
             data-swap={swap?.phase}
             onAnimationEnd={onHeroAnimationEnd}
@@ -1003,6 +1079,41 @@ export function TodayScreen({
 
   const showStale =
     !online && Boolean(places) && docked && !data.loadFailed && !needLocation;
+
+  if (nearbyOpen && nearbyBase) {
+    return (
+      <div className="mx-auto flex w-full max-w-(--lm-layout-max-width) flex-1 flex-col px-(--lm-layout-gutter) pt-1 desktop:max-w-(--lm-layout-desktop-list-max-width) desktop:px-10 desktop:pt-6">
+        <Suspense
+          fallback={
+            <TodayPicksSkeleton
+              label={copy.decide.nearbyLoading}
+              className="mt-14"
+            />
+          }
+        >
+          <NearbyList
+            base={nearbyBase}
+            placesById={placesById}
+            meal={meal}
+            walk={walk}
+            signedIn={data.signedIn}
+            online={online}
+            decidedId={decision.decidedId}
+            busy={decision.busy}
+            onDecide={(t) => {
+              const rank = cards.findIndex((c) => c.id === t.id);
+              void decision.decide(t, rank === -1 ? null : rank + 1, "list");
+            }}
+            onCancel={(t) => void decision.cancel(t)}
+            onBack={() => window.history.back()}
+          />
+        </Suspense>
+        <p aria-live="polite" className="sr-only">
+          {decision.note}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div

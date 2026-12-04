@@ -12,7 +12,9 @@ export const menuCopy = {
   board: {
     title: "메뉴판",
     meta: (count: number, month: number | null) =>
-      month === null ? `제보 ${count}건 기준` : `제보 ${count}건 기준, 최근 ${month}월`,
+      month === null
+        ? `제보 ${count}건 기준`
+        : `제보 ${count}건 기준, 최근 ${month}월`,
     reportsLabel: (n: number) => `제보 ${n}건`,
     note: "먹어 본 사람이 알려 준 메뉴와 가격입니다. 실제와 다를 수 있습니다.",
     naver: "네이버 플레이스에서 전체 메뉴 보기",
@@ -51,18 +53,21 @@ export const menuCopy = {
     askHintEmpty: "쓰면 가격과 함께 메뉴판에 들어갑니다.",
     typed: "직접 쓰기",
     chip: (name: string, price: string) => `${name} ${price}`,
-    menuFailed: "후기는 남겼지만 메뉴를 저장하지 못했습니다. 상세 메뉴판에서 다시 알려 주세요.",
+    menuFailed:
+      "후기는 남겼지만 메뉴를 저장하지 못했습니다. 상세 메뉴판에서 다시 알려 주세요.",
   },
 
   errors: {
     save: "보내지 못했습니다. 쓴 내용은 그대로 있으니 다시 눌러 주세요.",
-    invalid: "메뉴 이름이나 가격에 쓸 수 없는 값이 있습니다. 고친 뒤 다시 눌러 주세요.",
+    invalid:
+      "메뉴 이름이나 가격에 쓸 수 없는 값이 있습니다. 고친 뒤 다시 눌러 주세요.",
     banned: moderationCopy.banned,
     daily: `오늘은 메뉴를 ${MENU_DAILY}번 알려 주셨습니다. 내일 다시 알려 주세요.`,
     duplicate: "오늘 이미 알려 주신 메뉴입니다.",
     suspended: "이용이 제한된 계정이라 지금은 메뉴를 남길 수 없습니다.",
     unauthenticated: "로그인이 풀렸습니다. 다시 로그인한 뒤 보내 주세요.",
     disabled: "지금은 메뉴를 남길 수 없습니다.",
-    offline: "인터넷에 연결되어 있지 않아 메뉴를 남길 수 없습니다. 연결되면 다시 시도해 주세요.",
+    offline:
+      "인터넷에 연결되어 있지 않아 메뉴를 남길 수 없습니다. 연결되면 다시 시도해 주세요.",
   },
 } as const;

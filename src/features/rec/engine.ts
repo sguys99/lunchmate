@@ -9,3 +9,4 @@ export { statsLookup } from "./place-stats";
 export { toVisits } from "./history";
 export { kakaoCategorySlug } from "./kakao-category";
 export { noteReroll } from "@/lib/reco/reshuffle";
+export { nearbyRows } from "./nearby-rows";

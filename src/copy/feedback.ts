@@ -97,7 +97,8 @@ export const feedbackCopy = {
       cancel: "그대로 두기",
     },
     /** 상세에서 쓰는데 오늘 이 끼니 후기가 이미 있음 (writeFromDetail duplicate) */
-    duplicateWrite: "오늘 이 끼니에 남긴 후기가 이미 있습니다. 내 후기에서 고쳐 주세요.",
+    duplicateWrite:
+      "오늘 이 끼니에 남긴 후기가 이미 있습니다. 내 후기에서 고쳐 주세요.",
   },
 
   /** 상세의 내 후기와 다른 사람 후기 (T6.10, T6.14, PLACE-03, PLACE-06, D-11 안건 6, 7) */

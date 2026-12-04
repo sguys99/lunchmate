@@ -53,14 +53,14 @@ export const feedbackLabCopy = {
     private: "나만 보기",
     publicNote: "닉네임과 방문 월만 함께 보입니다.",
     /** 비공개 후기 집계 포함 고지 (PRD 11.2, AC-FB-2, T6.28). 작성 화면에 늘 한 줄 */
-    aggregateNote: "나만 보기를 골라도 가격, 만족 여부, 태그는 이름 없이 식당 집계에 들어갑니다.",
+    aggregateNote:
+      "나만 보기를 골라도 가격, 만족 여부, 태그는 이름 없이 식당 집계에 들어갑니다.",
     submit: "남기기",
     save: "고친 내용 저장",
     cancel: "닫기",
     close: "후기 쓰기 닫기",
     saved: "남겼습니다. 다음 추천에 반영합니다.",
   },
-
 
   /** 띠가 묻는 동안 무시했을 때 (D-05 열린 안건) */
   later: {

@@ -115,7 +115,8 @@ export const reportLabCopy = {
     still: "아직 해요",
     ended: "끝났어요",
     stillCount: (n: number) => `${n}명이 아직 한다고 했습니다.`,
-    stillCountWithMe: (n: number) => `나를 포함해 ${n}명이 아직 한다고 했습니다.`,
+    stillCountWithMe: (n: number) =>
+      `나를 포함해 ${n}명이 아직 한다고 했습니다.`,
     endedDone: "끝났다고 알렸습니다. 3명이 알리면 숨겨집니다.",
     endedTally: (n: number) => `끝났어요 3명 중 ${n}명`,
     undo: "되돌리기",

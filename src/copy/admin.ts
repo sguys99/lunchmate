@@ -97,11 +97,13 @@ export const adminCopy = {
     variants: "쓴 이름",
     variant: (name: string, n: number) => `${name} ${n}건`,
     autoHidden: "자동 숨김",
-    autoHiddenHelp: "세 분이 신고해 메뉴판에서 내렸습니다. 숨김을 확정하거나 문제없음으로 되살립니다.",
+    autoHiddenHelp:
+      "세 분이 신고해 메뉴판에서 내렸습니다. 숨김을 확정하거나 문제없음으로 되살립니다.",
     open: "신고 접수",
     openHelp: "아직 메뉴판에 보이는 줄입니다.",
     pickTarget: "어느 메뉴로 합칠까요?",
-    pickTargetHelp: "같은 식당 메뉴만 고를 수 있습니다. 합친 뒤에도 원래 제보는 지우지 않습니다.",
+    pickTargetHelp:
+      "같은 식당 메뉴만 고를 수 있습니다. 합친 뒤에도 원래 제보는 지우지 않습니다.",
     noOthers: "같은 식당에 합칠 다른 메뉴가 없습니다.",
     mergeInto: "다른 메뉴로 합치기",
     merge: "합치기",
@@ -109,7 +111,8 @@ export const adminCopy = {
     cancel: "취소",
     done: {
       hidden: (name: string) => `${name}을 메뉴판에서 내렸습니다.`,
-      cleared: (name: string) => `${name}은 그대로 둡니다. 지금까지의 신고는 세지 않습니다.`,
+      cleared: (name: string) =>
+        `${name}은 그대로 둡니다. 지금까지의 신고는 세지 않습니다.`,
       merged: (from: string, to: string) => `${from}을 ${to}로 합쳤습니다.`,
       separated: (from: string, to: string) => `${from}과 ${to}는 따로 둡니다.`,
     },

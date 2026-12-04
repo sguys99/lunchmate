@@ -272,7 +272,8 @@ export const reportCopy = {
     errors: {
       own: "내가 알려 준 메뉴뿐인 줄이라 신고할 수 없습니다.",
       duplicate: "이미 신고한 메뉴입니다.",
-      unavailable: "지금은 메뉴판에 없는 메뉴입니다. 상세를 다시 열어 확인해 주세요.",
+      unavailable:
+        "지금은 메뉴판에 없는 메뉴입니다. 상세를 다시 열어 확인해 주세요.",
     },
   },
 } as const;

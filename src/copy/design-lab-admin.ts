@@ -216,7 +216,6 @@ export const adminLabCopy = {
     },
   },
 
-
   /** 한 건씩 검토 큐 */
   queue: {
     progress: (done: number, total: number) => `${total}건 중 ${done}건 처리`,
