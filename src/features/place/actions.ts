@@ -9,7 +9,10 @@ import {
   createServerSupabase,
   type ServerSupabase,
 } from "@/lib/supabase/server";
+import { kstDateKey } from "@/lib/time/kst";
 import {
+  cancelDecision,
+  readDecision,
   readPlaceUserState,
   saveVisit,
   setBlocked,
@@ -17,6 +20,9 @@ import {
   type BlockDeps,
   type BlockRequest,
   type BlockResult,
+  type CancelDecisionRequest,
+  type CancelDecisionResult,
+  type DecisionState,
   type FavoriteRequest,
   type FavoriteResult,
   type InsertOutcome,
@@ -63,6 +69,45 @@ function depsFor(supabase: ServerSupabase): PlaceDeps & BlockDeps {
         .from("visits")
         .insert({ user_id: userId, ...row });
       return outcomeOf(error, "visits_daily_limit_exceeded");
+    },
+    // 결정(REC-13): 오늘(KST) 이 끼니의 답 없는 후보만 다룬다. 방문일은 삽입 트리거와 같은 KST 날짜
+    async clearOtherCandidates(userId, meal, keepPlaceId) {
+      const { data, error } = await supabase
+        .from("visits")
+        .delete()
+        .eq("user_id", userId)
+        .eq("visited_on", kstDateKey(new Date()))
+        .eq("meal", meal)
+        .eq("status", "candidate")
+        .neq("place_id", keepPlaceId)
+        .select("id");
+      return error ? null : data.length;
+    },
+    async deleteCandidate(userId, meal, placeId) {
+      const { data, error } = await supabase
+        .from("visits")
+        .delete()
+        .eq("user_id", userId)
+        .eq("visited_on", kstDateKey(new Date()))
+        .eq("meal", meal)
+        .eq("status", "candidate")
+        .eq("place_id", placeId)
+        .select("id");
+      return error ? null : data.length > 0;
+    },
+    async latestCandidate(userId, meal) {
+      const { data, error } = await supabase
+        .from("visits")
+        .select("place_id")
+        .eq("user_id", userId)
+        .eq("visited_on", kstDateKey(new Date()))
+        .eq("meal", meal)
+        .eq("status", "candidate")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw new Error("load");
+      return data?.place_id ?? null;
     },
     async isFavorite(userId, placeId) {
       const { data } = await supabase
@@ -135,6 +180,26 @@ export async function saveVisitAction(
     { ok: false, error: "unauthenticated" },
     (deps) => saveVisit(input, deps),
   );
+}
+
+/** REC-13: 결정 취소(답 없는 후보만 지움) */
+export async function cancelDecisionAction(
+  input: CancelDecisionRequest,
+): Promise<CancelDecisionResult> {
+  return withDeps<CancelDecisionResult>(
+    { ok: false, error: "unauthenticated" },
+    (deps) => cancelDecision(input, deps),
+  );
+}
+
+/** REC-13: 오늘 이 끼니의 결정. 읽기 실패는 throw(TanStack Query 오류 상태로) */
+export async function decisionAction(input: {
+  meal: "lunch" | "dinner";
+}): Promise<DecisionState> {
+  if (!isEnabled("auth")) return { signedIn: false };
+  const supabase = await createServerSupabase();
+  if (!supabase) return { signedIn: false };
+  return readDecision(input, depsFor(supabase));
 }
 
 /** PLACE-04: 즐겨찾기 담기, 빼기 */

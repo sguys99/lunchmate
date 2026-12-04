@@ -46,6 +46,17 @@ export const blockRequestSchema = z
   })
   .refine(placeUrlMatches);
 
+/** 결정 취소(REC-13, D-48): 오늘 이 끼니의 답 없는 후보 하나를 지운다 */
+export const cancelDecisionSchema = z.strictObject({
+  placeId: placeIdSchema,
+  meal: z.enum(["lunch", "dinner"]),
+});
+
+/** 오늘 이 끼니의 결정 읽기 */
+export const readDecisionSchema = z.strictObject({
+  meal: z.enum(["lunch", "dinner"]),
+});
+
 export const placeStateRequestSchema = z.strictObject({
   placeId: placeIdSchema,
 });
@@ -64,8 +75,21 @@ export type PlaceSaveError =
   | "blocked"
   | "save";
 
+/** replaced: 같은 끼니의 다른 답 없는 후보를 지운 수(REC-13 바꾸기). 지우기에 실패하면 0으로 두고 결정은 성공 */
 export type VisitResult =
-  { ok: true; created: boolean } | { ok: false; error: PlaceSaveError };
+  | { ok: true; created: boolean; replaced: number }
+  | { ok: false; error: PlaceSaveError };
+export type CancelDecisionRequest = z.input<typeof cancelDecisionSchema>;
+export type CancelDecisionResult =
+  | { ok: true; removed: boolean }
+  | { ok: false; error: "invalid" | "unauthenticated" | "save" };
+export type DecisionState =
+  | { signedIn: false }
+  | {
+      signedIn: true;
+      /** 오늘 이 끼니에 가장 최근에 정한(또는 길찾기한) 답 없는 후보. 없으면 null */
+      placeId: string | null;
+    };
 export type FavoriteResult =
   { ok: true; on: boolean } | { ok: false; error: PlaceSaveError };
 /** unfavorited: 즐겨찾기에 있던 곳이라 즐겨찾기에서 뺐다(되돌리기에서 다시 담는다) */
@@ -96,6 +120,26 @@ export type PlaceDeps = {
       source: "rec" | "poll" | "map" | "detail";
     },
   ) => Promise<InsertOutcome>;
+  /**
+   * 오늘(KST) 이 끼니의 답 없는 후보(status candidate) 중 keepPlaceId가 아닌 것을 지우고 지운 수를 돌려준다.
+   * candidate는 후기가 없는 방문이다(후기를 쓰면 트리거가 visited로 바꾼다). 실패하면 null
+   */
+  clearOtherCandidates?: (
+    userId: string,
+    meal: "lunch" | "dinner",
+    keepPlaceId: string,
+  ) => Promise<number | null>;
+  /** 오늘 이 끼니의 그 곳 답 없는 후보를 지운다. 지웠으면 true, 없으면 false, 실패하면 null */
+  deleteCandidate?: (
+    userId: string,
+    meal: "lunch" | "dinner",
+    placeId: string,
+  ) => Promise<boolean | null>;
+  /** 오늘 이 끼니의 가장 최근 답 없는 후보 place_id */
+  latestCandidate?: (
+    userId: string,
+    meal: "lunch" | "dinner",
+  ) => Promise<string | null>;
   isFavorite: (userId: string, placeId: string) => Promise<boolean>;
   isBlocked: (userId: string, placeId: string) => Promise<boolean>;
   /** 내 식당 메모(T10.15). userPlaceMemo 플래그가 꺼지면 넘기지 않는다(상태에 memo가 없다) */
@@ -135,16 +179,50 @@ export async function saveVisit(
     meal: v.meal,
     source: v.source,
   });
+  if (outcome === "ok" || outcome === "duplicate") {
+    // 한 끼니에 갈 곳은 하나(REC-13, AC-REC-6). 새 후보를 먼저 남긴 뒤 앞 후보를 지워 실패해도 결정이 사라지지 않게
+    const replaced =
+      (await deps.clearOtherCandidates?.(userId, v.meal, v.placeId)) ?? 0;
+    return { ok: true, created: outcome === "ok", replaced };
+  }
   switch (outcome) {
-    case "ok":
-      return { ok: true, created: true };
-    case "duplicate":
-      return { ok: true, created: false };
     case "limit":
       return { ok: false, error: "limit" };
     case "error":
       return { ok: false, error: "save" };
   }
+}
+
+/** 결정 취소 (REC-13, D-48). 답 없는 후보만 지운다(후기가 있는 방문은 status가 visited라 남는다) */
+export async function cancelDecision(
+  input: unknown,
+  deps: Pick<PlaceDeps, "currentUserId" | "deleteCandidate">,
+): Promise<CancelDecisionResult> {
+  const parsed = cancelDecisionSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "invalid" };
+  const userId = await deps.currentUserId();
+  if (!userId) return { ok: false, error: "unauthenticated" };
+  const removed = await deps.deleteCandidate?.(
+    userId,
+    parsed.data.meal,
+    parsed.data.placeId,
+  );
+  if (removed == null) return { ok: false, error: "save" };
+  return { ok: true, removed };
+}
+
+/** 오늘 이 끼니의 결정 (REC-13). 길찾기로 생긴 후보도 결정으로 본다 */
+export async function readDecision(
+  input: unknown,
+  deps: Pick<PlaceDeps, "currentUserId" | "latestCandidate">,
+): Promise<DecisionState> {
+  const parsed = readDecisionSchema.safeParse(input);
+  const userId = await deps.currentUserId();
+  if (!userId) return { signedIn: false };
+  if (!parsed.success) return { signedIn: true, placeId: null };
+  const placeId =
+    (await deps.latestCandidate?.(userId, parsed.data.meal)) ?? null;
+  return { signedIn: true, placeId };
 }
 
 /** 즐겨찾기 담기, 빼기 (PLACE-04, HIS-02). 다시 안 갈 곳이면 담지 않는다 */

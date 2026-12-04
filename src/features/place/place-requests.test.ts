@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  cancelDecision,
+  readDecision,
   readPlaceUserState,
   saveVisit,
   setBlocked,
@@ -33,6 +35,7 @@ describe("saveVisit (NAV-04)", () => {
     await expect(saveVisit(visit, d)).resolves.toEqual({
       ok: true,
       created: true,
+      replaced: 0,
     });
     expect(d.insertVisit).toHaveBeenCalledWith("user-1", {
       place_id: "123456",
@@ -94,6 +97,7 @@ describe("saveVisit (NAV-04)", () => {
     ).resolves.toEqual({
       ok: true,
       created: false,
+      replaced: 0,
     });
     await expect(
       saveVisit(visit, deps({ insertVisit: async () => "limit" })),
@@ -101,6 +105,120 @@ describe("saveVisit (NAV-04)", () => {
       ok: false,
       error: "limit",
     });
+  });
+});
+
+describe("결정과 바꾸기 (REC-13, AC-REC-6, D-48)", () => {
+  it("새 후보를 남긴 뒤 같은 끼니의 다른 답 없는 후보를 지운다", async () => {
+    const order: string[] = [];
+    const d = deps({
+      insertVisit: vi.fn(async () => {
+        order.push("insert");
+        return "ok" as const;
+      }),
+      clearOtherCandidates: vi.fn(async () => {
+        order.push("clear");
+        return 1;
+      }),
+    });
+    await expect(saveVisit(visit, d)).resolves.toEqual({
+      ok: true,
+      created: true,
+      replaced: 1,
+    });
+    expect(order).toEqual(["insert", "clear"]);
+    expect(d.clearOtherCandidates).toHaveBeenCalledWith(
+      "user-1",
+      "lunch",
+      "123456",
+    );
+  });
+  it("같은 곳을 다시 골라도(중복) 다른 후보는 정리한다", async () => {
+    const d = deps({
+      insertVisit: vi.fn(async () => "duplicate" as const),
+      clearOtherCandidates: vi.fn(async () => 0),
+    });
+    await expect(saveVisit(visit, d)).resolves.toMatchObject({
+      ok: true,
+      created: false,
+    });
+    expect(d.clearOtherCandidates).toHaveBeenCalled();
+  });
+  it("저장에 실패하면 앞 결정을 지우지 않는다", async () => {
+    const d = deps({
+      insertVisit: vi.fn(async () => "error" as const),
+      clearOtherCandidates: vi.fn(async () => 1),
+    });
+    await expect(saveVisit(visit, d)).resolves.toEqual({
+      ok: false,
+      error: "save",
+    });
+    expect(d.clearOtherCandidates).not.toHaveBeenCalled();
+  });
+  it("앞 후보 지우기에 실패해도 결정은 성공(replaced 0)", async () => {
+    const d = deps({ clearOtherCandidates: vi.fn(async () => null) });
+    await expect(saveVisit(visit, d)).resolves.toMatchObject({
+      ok: true,
+      replaced: 0,
+    });
+  });
+});
+
+describe("cancelDecision (REC-13)", () => {
+  it("그 끼니 그 곳의 답 없는 후보를 지운다", async () => {
+    const deleteCandidate = vi.fn(async () => true);
+    await expect(
+      cancelDecision(
+        { placeId: "123456", meal: "lunch" },
+        { currentUserId: async () => "user-1", deleteCandidate },
+      ),
+    ).resolves.toEqual({ ok: true, removed: true });
+    expect(deleteCandidate).toHaveBeenCalledWith("user-1", "lunch", "123456");
+  });
+  it("비로그인, 잘못된 값, 실패", async () => {
+    const deleteCandidate = vi.fn(async () => null);
+    await expect(
+      cancelDecision(
+        { placeId: "1", meal: "lunch" },
+        { currentUserId: async () => null, deleteCandidate },
+      ),
+    ).resolves.toEqual({ ok: false, error: "unauthenticated" });
+    await expect(
+      cancelDecision(
+        { placeId: "abc", meal: "lunch" },
+        { currentUserId: async () => "u", deleteCandidate },
+      ),
+    ).resolves.toEqual({ ok: false, error: "invalid" });
+    await expect(
+      cancelDecision(
+        { placeId: "1", meal: "lunch", name: "x" },
+        { currentUserId: async () => "u", deleteCandidate },
+      ),
+    ).resolves.toEqual({ ok: false, error: "invalid" });
+    await expect(
+      cancelDecision(
+        { placeId: "1", meal: "lunch" },
+        { currentUserId: async () => "u", deleteCandidate },
+      ),
+    ).resolves.toEqual({ ok: false, error: "save" });
+  });
+});
+
+describe("readDecision (REC-13)", () => {
+  it("가장 최근 답 없는 후보를 돌려준다", async () => {
+    await expect(
+      readDecision(
+        { meal: "dinner" },
+        {
+          currentUserId: async () => "u",
+          latestCandidate: async (_u, meal) =>
+            meal === "dinner" ? "777" : null,
+        },
+      ),
+    ).resolves.toEqual({ signedIn: true, placeId: "777" });
+    await expect(
+      readDecision({ meal: "lunch" }, { currentUserId: async () => null }),
+    ).resolves.toEqual({ signedIn: false });
   });
 });
 
