@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { designLabCopy } from "@/copy/design-lab";
+import { crowdLabCopy } from "@/copy/design-lab-crowd";
 import { mapLabCopy } from "@/copy/design-lab-map";
 import { onboardingLabCopy } from "@/copy/design-lab-onboarding";
 import { feedbackLabCopy } from "@/copy/design-lab-feedback";
@@ -94,6 +95,7 @@ export default function DesignLabPage() {
         [
           ["beta", betaLabCopy],
           ["beta-feedback", betaFeedbackLabCopy],
+          ["crowd-map", crowdLabCopy],
         ] as const
       ).map(([route, labCopy]) => (
         <Section
