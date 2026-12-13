@@ -69,7 +69,11 @@ export interface AnalyticsEventMap {
   login_started: { provider: Provider; in_app_browser: boolean };
   login_completed: { provider: Provider; in_app_browser: boolean };
   feedback_prompt_shown: { visit_source: "rec" | "poll" | "map" | "detail" };
-  favorite_added: { place_id: string; source: "rec" | "map" | "detail" };
+  /** feedback: 👍 뒤 저장 버튼(FB-09, D-49) */
+  favorite_added: {
+    place_id: string;
+    source: "rec" | "map" | "detail" | "feedback";
+  };
   poll_candidate_added: {
     place_id: string;
     source: "rec" | "map" | "detail" | "party" | "favorite" | "history";
@@ -99,6 +103,12 @@ export interface AnalyticsEventMap {
     total: number;
     visited_count: number;
   };
+  /** 모두의 지도 / 내 지도 전환(MAP-07, D-49) */
+  crowd_layer_toggled: { to: "all" | "mine" };
+  /** 많이 저장한 곳 순위에서 연 곳(MAP-08, D-49) */
+  crowd_place_opened: { place_id: string; rank: number };
+  /** 👍 뒤 저장 버튼이 보였을 때(FB-09, D-49) */
+  feedback_save_offered: { place_id: string };
   place_names_resolved: {
     screen: string;
     total: number;

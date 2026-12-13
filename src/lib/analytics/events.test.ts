@@ -41,6 +41,9 @@ describe("이벤트 타입", () => {
       | "place_decided"
       | "place_decision_cancelled"
       | "nearby_list_opened"
+      | "crowd_layer_toggled"
+      | "crowd_place_opened"
+      | "feedback_save_offered"
     >();
   });
 

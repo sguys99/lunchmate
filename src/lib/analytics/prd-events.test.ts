@@ -57,6 +57,9 @@ const EVENT_PROPS = {
   place_decided: ["place_id", "source", "rank", "meal", "algo_version"],
   place_decision_cancelled: ["source", "minutes_since"],
   nearby_list_opened: ["total", "visited_count"],
+  crowd_layer_toggled: ["to"],
+  crowd_place_opened: ["place_id", "rank"],
+  feedback_save_offered: ["place_id"],
 } as const satisfies { [N in AnalyticsEventName]: readonly Props<N>[] };
 
 type Missing = {
