@@ -29,6 +29,8 @@ export const NEUTRAL = 0.5;
 export const FEEDBACK_HALF_LIFE_DAYS = 14;
 /** 선호 계산에 읽는 방문 기록 기간(일). 반감기 6번이면 무게가 2% 아래라 더 읽을 이유가 없다 */
 export const FEEDBACK_LOOKBACK_DAYS = 90;
+/** 오래 안 간 단골(T12.9): 즐겨찾기인데 마지막 방문이 이 날 수 이상 전이면 이유 줄에 "3주 만이에요". 점수와 무관 */
+export const LONG_AGO_DAYS = 21;
 /** 투표 승리 1건의 신호 크기(👍 1건 = 1). 내가 고른 곳이 아닐 수 있어 약한 긍정(T6.11) */
 export const POLL_WIN_SIGNAL = 0.3;
 /** 다시 뽑기를 이 횟수 연속으로 누르는 동안 화면에 계속 있던 카테고리는 이번 세션 약한 부정(T6.11) */

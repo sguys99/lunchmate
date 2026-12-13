@@ -106,6 +106,8 @@ export type RecoHistory = {
    * 세션 메모리 값이다. 저장, 분석 이벤트로 보내지 않는다(reshuffle.ts).
    */
   sessionDisliked?: ReadonlySet<CategorySlug>;
+  /** 내 즐겨찾기 place_id (T12.9, flags.crowdMap 켜짐일 때만 채운다). 이유 줄에만 쓰고 점수에는 쓰지 않는다 */
+  favorites?: ReadonlySet<string>;
 };
 
 /** 엔진 입력 전체 */
@@ -149,6 +151,13 @@ export type ScoreEvidence = {
   thumbsUpPercent: number | null;
   /** 이 식당에 간 적이 있는가(skipped 제외) */
   everVisited: boolean;
+  /**
+   * 이 식당의 마지막 방문(다녀옴, 길찾기만 포함, skipped 제외). 다녀옴(visited)이 한 번도 없으면 null.
+   * 길찾기만 한 기록이 더 최근이면 그 날을 쓴다(갔을 수 있는데 "3주 만"이라고 하지 않도록, REC-16)
+   */
+  lastVisitedAt: Date | null;
+  /** 내 즐겨찾기(장소)인가. 좋아하는 음식(favorite)과 다르다 */
+  favoritePlace: boolean;
   /** 반복 창 안에 같은 카테고리를 먹었는가 */
   categoryRecent: boolean;
   /** 사용자에게 반복 창 안 방문 기록이 하나라도 있는가 */
@@ -172,7 +181,8 @@ export type ReasonKind =
   | "budget"
   | "reputation"
   | "novelty"
-  | "newPlace";
+  | "newPlace"
+  | "longAgo";
 
 export type RecoPick = ScoredCandidate & {
   /** 카드 이유 1줄 (명사형, 쉼표 구분) */

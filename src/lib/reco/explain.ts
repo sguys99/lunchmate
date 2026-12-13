@@ -7,8 +7,13 @@ import { recCopy } from "@/copy/rec";
 import { categoryLabel, type CategorySlug } from "@/features/place/categories";
 import { formatPriceBand, formatWalkMinutes } from "@/lib/format/number";
 import { kstDayDiff } from "@/lib/time";
-import { CATEGORY_REPEAT_STEP, NEUTRAL, WEIGHTS } from "./constants";
-import type { ReasonKind, ScoredCandidate } from "./types";
+import {
+  CATEGORY_REPEAT_STEP,
+  LONG_AGO_DAYS,
+  NEUTRAL,
+  WEIGHTS,
+} from "./constants";
+import type { ReasonKind, ScoreEvidence, ScoredCandidate } from "./types";
 
 /** "국밥/탕" → "국밥", "카페/베이커리" → "카페" */
 export function shortCategoryLabel(slug: CategorySlug): string {
@@ -102,9 +107,33 @@ export function reasonOptions(s: ScoredCandidate, now: Date): ReasonOption[] {
 
 export type Reason = { text: string; kinds: ReasonKind[] };
 
+/** 오래 안 간 단골(T12.9): 내 즐겨찾기이고 마지막 방문이 21일 이상 전이면 그 날 수(KST), 아니면 null. 점수와 무관 */
+export function longAgoDays(e: ScoreEvidence, now: Date): number | null {
+  if (!e.favoritePlace || e.lastVisitedAt === null) return null;
+  const days = kstDayDiff(e.lastVisitedAt, now);
+  return days >= LONG_AGO_DAYS ? days : null;
+}
+
+function longAgoText(days: number): string {
+  const t = recCopy.reason.longAgo;
+  return days <= 30 ? t.weeks(Math.floor(days / 7)) : t.long;
+}
+
 /** 카드 이유 1줄: 기여도 상위 2요소 */
 export function explain(s: ScoredCandidate, now: Date): Reason {
-  const chosen = reasonOptions(s, now).slice(0, 2);
+  let chosen = reasonOptions(s, now).slice(0, 2);
+  // 오래 안 간 단골은 점수를 올린 이유가 아니라 기여도로 겨루지 않는다. 기여도 1위(도보 제외)는 지키고
+  // 2위와 도보, 새로움 같은 채움 이유보다는 앞선다. 카드는 도보 조각을 지우므로 도보 자리를 쓰면 안 보인다
+  const days = longAgoDays(s.evidence, now);
+  if (days !== null) {
+    const top = chosen.find((c) => c.kind !== "distance");
+    const back: ReasonOption = {
+      kind: "longAgo",
+      weight: 0,
+      text: longAgoText(days),
+    };
+    chosen = top ? [top, back] : [back];
+  }
   if (
     chosen.length < 2 &&
     !s.evidence.everVisited &&

@@ -34,6 +34,8 @@ export type TodayData = {
   blocked: string[];
   /** 최근 방문 기록과 내 평가(선호 P, 반복 R). 비로그인이면 빈 배열 */
   history: HistoryRow[];
+  /** 내 즐겨찾기 place_id. 오래 안 간 단골 이유 줄(T12.9)에만 쓴다. flags.crowdMap이 꺼졌거나 비로그인이면 빈 배열(읽지 않는다) */
+  favorites: string[];
   /** 서버가 본 지금 시각(ISO). 첫 화면 날짜와 끼니를 서버 HTML과 맞춘다 */
   nowIso: string;
   loadFailed: boolean;
@@ -66,6 +68,7 @@ function guestData(params: Params, nowIso: string): TodayData {
     tastePrompt: null,
     blocked: [],
     history: [],
+    favorites: [],
     nowIso,
     loadFailed: false,
   };
@@ -109,29 +112,35 @@ export async function loadToday(params: Params): Promise<TodayData> {
   const since = kstDateKey(
     addKstDays(new Date(nowIso), -FEEDBACK_LOOKBACK_DAYS),
   );
-  const [offices, prefs, avoid, blocked, visits] = await Promise.all([
-    supabase
-      .from("offices")
-      .select("id, name, is_default, lat, lng, created_at")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: true }),
-    supabase
-      .from("preferences")
-      .select(
-        "lunch_budget, dinner_budget, walk_minutes, craving_categories, craving_until, liked_categories, taste_prompt_dismissed_at, created_at",
-      )
-      .eq("user_id", userId)
-      .maybeSingle(),
-    supabase.from("avoid_rules").select("kind, value").eq("user_id", userId),
-    supabase.from("blocklist").select("place_id").eq("user_id", userId),
-    supabase
-      .from("visits")
-      .select("place_id, visited_on, status, reviews(rating)")
-      .eq("user_id", userId)
-      .gte("visited_on", since)
-      .order("visited_on", { ascending: false })
-      .limit(300),
-  ]);
+  const [offices, prefs, avoid, blocked, visits, favorites] = await Promise.all(
+    [
+      supabase
+        .from("offices")
+        .select("id, name, is_default, lat, lng, created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: true }),
+      supabase
+        .from("preferences")
+        .select(
+          "lunch_budget, dinner_budget, walk_minutes, craving_categories, craving_until, liked_categories, taste_prompt_dismissed_at, created_at",
+        )
+        .eq("user_id", userId)
+        .maybeSingle(),
+      supabase.from("avoid_rules").select("kind, value").eq("user_id", userId),
+      supabase.from("blocklist").select("place_id").eq("user_id", userId),
+      supabase
+        .from("visits")
+        .select("place_id, visited_on, status, reviews(rating)")
+        .eq("user_id", userId)
+        .gte("visited_on", since)
+        .order("visited_on", { ascending: false })
+        .limit(300),
+      // 같은 서버 요청 안의 병렬 읽기라 브라우저 요청은 늘지 않는다. 플래그가 꺼지면 읽지 않는다
+      isEnabled("crowdMap")
+        ? supabase.from("favorites").select("place_id").eq("user_id", userId)
+        : null,
+    ],
+  );
 
   const failed =
     Boolean(offices.error) ||
@@ -172,6 +181,8 @@ export async function loadToday(params: Params): Promise<TodayData> {
       : null,
     blocked: (blocked.data ?? []).map((b) => b.place_id),
     history: visits.error ? [] : historyRows(visits.data ?? []),
+    // 실패해도 이유 줄 하나만 빠지므로 오류로 보지 않는다
+    favorites: favorites?.data?.map((f) => f.place_id) ?? [],
     nowIso,
     loadFailed: failed,
   };

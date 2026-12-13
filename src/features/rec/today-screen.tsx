@@ -356,6 +356,8 @@ export function TodayScreen({
         : [],
       blocked: new Set([...data.blocked, ...sessionBlocked]),
       sessionDisliked,
+      // 오래 안 간 단골 이유 줄(T12.9). 서버가 flags.crowdMap 꺼짐이면 빈 배열을 넘긴다
+      favorites: new Set(data.favorites),
     }),
     [
       engine,
@@ -364,6 +366,7 @@ export function TodayScreen({
       data.blocked,
       sessionBlocked,
       sessionDisliked,
+      data.favorites,
     ],
   );
   const { seed, at, seen, fallback: fallbackSeen } = session.draw;

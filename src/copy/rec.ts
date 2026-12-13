@@ -21,6 +21,11 @@ export const recCopy = {
     reputation: (percent: number) => `👍 ${percent}%`,
     novelty: (label: string) => `최근 3일 안 먹은 ${label}`,
     newPlace: "새로 찾은 곳",
+    /** 오래 안 간 단골(T12.9): 즐겨찾기인데 마지막 방문이 21~30일 전이면 주 수(내림), 31일 이상이면 오랜만 */
+    longAgo: {
+      weeks: (weeks: number) => `${weeks}주 만이에요`,
+      long: "오랜만이에요",
+    },
   },
   /**
    * "왜 추천했나요?" 펼치기 (REC-07, T5.19). 점수 요소를 사람이 읽는 문장으로. 설명이라 습니다체.
@@ -51,6 +56,8 @@ export const recCopy = {
     novelty: (labelWithParticle: string) =>
       `최근 3일 동안 ${labelWithParticle} 먹지 않았습니다.`,
     newPlace: "아직 가 본 기록이 없는 곳입니다.",
+    longAgo: (days: number) =>
+      `즐겨찾기한 곳인데 마지막 방문이 ${days}일 전입니다.`,
     coldStart: "후기가 3건 미만이라 만족도는 중립으로 계산했습니다.",
     noAds: "할인과 광고는 추천에 반영하지 않습니다.",
   },

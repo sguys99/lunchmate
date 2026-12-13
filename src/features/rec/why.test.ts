@@ -57,3 +57,30 @@ describe("조사", () => {
     expect(withObject(word)).toBe(obj);
   });
 });
+
+describe("오래 안 간 단골 펼침 문장 (T12.9)", () => {
+  it("즐겨찾기이고 마지막 방문 25일 전이면 날 수 문장을 쓴다", () => {
+    const r = recommend(
+      makeInput({
+        candidates: [makeCandidate("a", { distanceM: 200 })],
+        history: {
+          visits: [
+            {
+              placeId: "a",
+              category: null,
+              at: new Date(NOW.getTime() - 25 * 86_400_000),
+              status: "visited",
+              rating: null,
+            },
+          ],
+          blocked: new Set(),
+          favorites: new Set(["a"]),
+        },
+      }),
+      seededRng(1),
+    );
+    const p = r.picks[0]!;
+    expect(p.reasonKinds).toContain("longAgo");
+    expect(whyLines(p, NOW)).toContain(recCopy.why.longAgo(25));
+  });
+});

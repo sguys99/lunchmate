@@ -138,3 +138,103 @@ describe("좋아하는 음식 이유 (T9.17, D-39)", () => {
     expect(r.kinds).not.toContain("favorite");
   });
 });
+
+describe("오래 안 간 단골 이유 (REC-16, AC-REC-11, T12.9)", () => {
+  const fav = (placeId: string, visits: Visit[]): RecoHistory => ({
+    ...EMPTY_HISTORY,
+    visits,
+    favorites: new Set([placeId]),
+  });
+  const c = makeCandidate("f", { distanceM: 200 });
+
+  it('즐겨찾기이고 마지막 방문이 21일 전이면 "3주 만이에요"', () => {
+    const r = reasonOf(
+      c,
+      BASE_SETTINGS,
+      fav("f", [visit({ placeId: "f", at: daysAgo(21) })]),
+    );
+    expect(r.kinds).toContain("longAgo");
+    expect(r.text).toContain("3주 만이에요");
+  });
+
+  it("28~30일은 4주, 31일 이상은 오랜만이에요", () => {
+    const at = (n: number) =>
+      reasonOf(
+        c,
+        BASE_SETTINGS,
+        fav("f", [visit({ placeId: "f", at: daysAgo(n) })]),
+      ).text;
+    expect(at(30)).toContain("4주 만이에요");
+    expect(at(31)).toContain("오랜만이에요");
+  });
+
+  it("20일이면 없다", () => {
+    const r = reasonOf(
+      c,
+      BASE_SETTINGS,
+      fav("f", [visit({ placeId: "f", at: daysAgo(20) })]),
+    );
+    expect(r.kinds).not.toContain("longAgo");
+  });
+
+  it("더 최근 방문이 있으면 그 날로 판정한다", () => {
+    const r = reasonOf(
+      c,
+      BASE_SETTINGS,
+      fav("f", [
+        visit({ placeId: "f", at: daysAgo(40) }),
+        visit({ placeId: "f", at: daysAgo(5), status: "candidate" }),
+      ]),
+    );
+    expect(r.kinds).not.toContain("longAgo");
+  });
+
+  it("즐겨찾기가 아니면 없다", () => {
+    const r = reasonOf(c, BASE_SETTINGS, {
+      ...fav("other", [visit({ placeId: "f", at: daysAgo(25) })]),
+    });
+    expect(r.kinds).not.toContain("longAgo");
+  });
+
+  it("플래그 꺼짐(load-today가 즐겨찾기를 넘기지 않음)이면 없다", () => {
+    const r = reasonOf(c, BASE_SETTINGS, {
+      ...EMPTY_HISTORY,
+      visits: [visit({ placeId: "f", at: daysAgo(25) })],
+    });
+    expect(r.kinds).not.toContain("longAgo");
+  });
+
+  it('방문 기록이 없는 즐겨찾기는 "N주 만"이라고 하지 않는다', () => {
+    const none = reasonOf(c, BASE_SETTINGS, fav("f", []));
+    const skipped = reasonOf(
+      c,
+      BASE_SETTINGS,
+      fav("f", [visit({ placeId: "f", at: daysAgo(25), status: "skipped" })]),
+    );
+    const directionsOnly = reasonOf(
+      c,
+      BASE_SETTINGS,
+      fav("f", [visit({ placeId: "f", at: daysAgo(25), status: "candidate" })]),
+    );
+    expect(none.kinds).not.toContain("longAgo");
+    expect(skipped.kinds).not.toContain("longAgo");
+    expect(directionsOnly.kinds).not.toContain("longAgo");
+  });
+
+  it("기여도 1위 점수 이유는 지키고 그 다음에 온다, 점수는 그대로", () => {
+    const visits = [visit({ placeId: "f", at: daysAgo(25), rating: "up" })];
+    const withFav = scoreCandidate(
+      c,
+      makeScoreContext(BASE_SETTINGS, fav("f", visits), NOW),
+    );
+    const without = scoreCandidate(
+      c,
+      makeScoreContext(BASE_SETTINGS, { ...EMPTY_HISTORY, visits }, NOW),
+    );
+    expect(withFav.score).toBe(without.score);
+    const r = explain(withFav, NOW);
+    expect(r.kinds[1]).toBe("longAgo");
+    expect(r.kinds[0]).not.toBe("distance");
+    expect(r.kinds).toHaveLength(2);
+  });
+});

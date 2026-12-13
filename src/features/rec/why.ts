@@ -4,7 +4,11 @@
 // 할인 정보는 여기에도 쓰지 않는다(AC-DEAL-2).
 import { recCopy } from "@/copy/rec";
 import { formatPriceBand, walkMinutesFromMeters } from "@/lib/format/number";
-import { reasonOptions, shortCategoryLabel } from "@/lib/reco/explain";
+import {
+  longAgoDays,
+  reasonOptions,
+  shortCategoryLabel,
+} from "@/lib/reco/explain";
 import { kstDayDiff } from "@/lib/time";
 import type { ReasonKind, RecoPick } from "@/lib/reco/types";
 
@@ -57,6 +61,10 @@ function lineOf(kind: ReasonKind, pick: RecoPick, now: Date): string | null {
       return copy.novelty(withObject(label));
     case "newPlace":
       return copy.newPlace;
+    case "longAgo": {
+      const days = longAgoDays(e, now);
+      return days === null ? null : copy.longAgo(days);
+    }
   }
 }
 

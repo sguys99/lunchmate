@@ -113,6 +113,8 @@ export function scoreCandidate(
   let lastUpAt: Date | null = null;
   let categoryLiked = false;
   let everVisited = false;
+  let lastSeenAt: Date | null = null;
+  let visitedOnce = false;
   // 이 카테고리에 남긴 👍👎 수(이 식당 포함). 좋아하는 음식 가산을 줄이는 데 쓴다
   let categoryRated = 0;
   for (const v of history.visits) {
@@ -122,6 +124,8 @@ export function scoreCandidate(
       categoryRated += 1;
     if (v.placeId === c.id) {
       everVisited = true;
+      if (lastSeenAt === null || v.at > lastSeenAt) lastSeenAt = v.at;
+      if (v.status === "visited") visitedOnce = true;
       placeSignal += sign * decay(v.at, now);
       if (v.rating === "up" && (lastUpAt === null || v.at > lastUpAt))
         lastUpAt = v.at;
@@ -204,6 +208,8 @@ export function scoreCandidate(
     thumbsUpPercent:
       n < MIN_REVIEWS_FOR_REPUTATION ? null : thumbsUpPercent(c.thumbs.up, n),
     everVisited,
+    lastVisitedAt: visitedOnce ? lastSeenAt : null,
+    favoritePlace: history.favorites?.has(c.id) ?? false,
     categoryRecent: categoryRecentCount > 0,
     hasRecentHistory: ctx.recent.length > 0,
   };

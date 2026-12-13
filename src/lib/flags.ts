@@ -94,6 +94,13 @@ export const FLAGS = {
     source: { type: "env", key: "NEXT_PUBLIC_DECIDE" },
     owner: "T11.3 (해제: T11.7)",
   },
+  crowdMap: {
+    description:
+      '모두의 지도(12단계, docs/specs/T12.md): 12단계 화면 전부. 지금은 홈 카드 이유 줄의 오래 안 간 단골 "3주 만이에요"(T12.9, load-today가 즐겨찾기 place_id를 읽는다). 끄면 홈은 지금 그대로. 12단계를 다 만들고 확인한 뒤 Vercel에 NEXT_PUBLIC_CROWD=true를 넣어 켠다(T12.13).',
+    default: false,
+    source: { type: "env", key: "NEXT_PUBLIC_CROWD" },
+    owner: "T12.9 (해제: T12.13)",
+  },
 } as const satisfies Record<string, FlagDefinition>;
 
 export type FlagKey = keyof typeof FLAGS;
