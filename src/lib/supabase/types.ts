@@ -646,6 +646,7 @@ export type Database = {
           avatar_url: string | null
           birth_confirmed_at: string | null
           created_at: string
+          crowd_opt_out: boolean
           nickname: string | null
           provider: string | null
           role: string
@@ -660,6 +661,7 @@ export type Database = {
           avatar_url?: string | null
           birth_confirmed_at?: string | null
           created_at?: string
+          crowd_opt_out?: boolean
           nickname?: string | null
           provider?: string | null
           role?: string
@@ -674,6 +676,7 @@ export type Database = {
           avatar_url?: string | null
           birth_confirmed_at?: string | null
           created_at?: string
+          crowd_opt_out?: boolean
           nickname?: string | null
           provider?: string | null
           role?: string
@@ -1178,12 +1181,15 @@ export type Database = {
           price_count: number
           price_median: number
           price_points: number[]
+          regulars: number
+          saves: number
           thumbs_down: number
           thumbs_up: number
           top_tags: Json
           wait_level: string
           wait_minutes_ago: number
           wait_reported_at: string
+          week_visitors: number
         }[]
       }
       poll_avoid_flags: {
@@ -1196,6 +1202,7 @@ export type Database = {
       }
       poll_preview: { Args: { p_code: string }; Returns: Json }
       purge_old_polls_now: { Args: never; Returns: number }
+      refresh_place_crowd: { Args: { p_place_ids?: string[] }; Returns: number }
       register_deal: {
         Args: {
           p_content: string

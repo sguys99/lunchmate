@@ -370,7 +370,7 @@
 | ID | 요구사항 | 우선 |
 | --- | --- | --- |
 | CROWD-01 | **신호 3종**(모두 place_id별 숫자, 카카오 장소 정보 저장 없음): 저장 `saves` = 그 place_id를 즐겨찾기한 서로 다른 사용자 수. 단골 `regulars` = 최근 90일 status `visited`인 서로 다른 날(KST 날짜)이 2일 이상인 사용자 수. 이번 주 `week_visitors` = 최근 7일(KST 날짜) status `visited`인 서로 다른 사용자 수 | P1 |
-| CROWD-02 | **셀 계정**: 가입 1일 이상 + `visited` 기록 1건 이상 + 집계 제외(SET-07) 아님. 부풀리기 방지 | P1 |
+| CROWD-02 | **셀 계정**: 가입 1일 이상 + `visited` 기록 1건 이상 + 집계 제외(SET-07, `profiles.crowd_opt_out`) 아님 + 정지 계정 아님. 부풀리기 방지 | P1 |
 | CROWD-03 | **k-익명(k=3)**: 각 값이 3 미만이면 `null`(0도 내보내지 않음). 화면은 null이면 그 숫자를 그리지 않는다 | P1 |
 | CROWD-04 | **하루 1회 스냅숏**: pg_cron 하루 1회(KST 05:00)로 `private.place_crowd`를 다시 만든다(저장 직후 숫자가 1 오르는 것으로 누가 저장했는지 추측하는 것을 막음). 실시간 아님은 화면에 따로 적지 않는다. pg_cron 등록은 시행일 뒤 G12(T12.13)에서 새 마이그레이션으로 한다(11.5) | P1 |
 | CROWD-05 | **조회**: `place_stats` 반환 열에 `saves`, `regulars`, `week_visitors`를 더한다(새 요청 0, 홈 번들 0). 비로그인도 조회 가능(다른 집계와 같음). 스냅숏 테이블은 private 스키마, 직접 권한 없음 | P1 |
