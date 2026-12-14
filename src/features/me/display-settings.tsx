@@ -14,7 +14,8 @@ import { useUiPrefs } from "@/lib/ui-prefs/store";
 const copy = meCopy.display;
 const subscribeNever = () => () => {};
 
-function ToggleRow({
+/** 켜고 끄기 줄(체크박스). 모두의 지도 집계 제외 줄(crowd-opt-out-row.tsx)도 쓴다 */
+export function ToggleRow({
   label,
   body,
   checked,

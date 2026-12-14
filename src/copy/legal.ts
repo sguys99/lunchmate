@@ -20,10 +20,21 @@
 // - 분석과 오류: src/lib/analytics/posthog-config.ts(autocapture 끔, identify 없음, person_profiles identified_only, $geoip_disable,
 //   좌표 스크러버), sentry-options.ts(dataCollection으로 사용자 정보, 쿠키, 본문 수집 끔, 좌표 스크러버, T10.10). 호스트 us.i.posthog.com, ingest.us.sentry.io.
 // - 리전: Supabase 서울 ap-northeast-2(docs/setup-guide.md, T0.10), Vercel 서버 함수 icn1(vercel.json).
+// T12.11(D-49, T12.1 답 2026-12-14): 모두의 지도 집계를 더한 새 판. 지금 판(2026년 11월 16일)은 그대로 두고, 새 판은
+// privacyDocument(오늘)가 시행일(src/lib/legal-revision.ts)부터 만든다. 공지 기간에는 지금 판 맨 앞에 "변경 예정" 절을 붙인다.
 // 법정 기재 항목 근거: 개인정보 보호법 제30조 제1항, 제28조의8 제2항(국외 이전 공개 사항), 개인정보보호위원회
 // 「개인정보 처리방침 작성지침」(2025-04 개정본, 2026-04 개정 보도). 위치정보 부분은 T10.1 KISA 서면 확인 뒤 다시 본다.
 
+import { koreanDate } from "@/lib/format/korean-date";
+import {
+  PRIVACY_EFFECTIVE,
+  PRIVACY_NOTICE_FROM,
+  privacyPhase,
+} from "@/lib/legal-revision";
+
 export type LegalSection = {
+  /** 링크로 바로 가는 절의 앵커(#id) */
+  id?: string;
   heading: string;
   /** 문단. 한 줄이 한 문단 */
   body?: readonly string[];
@@ -424,3 +435,75 @@ export const legalCopy = {
   location: LegalDocument;
   [key: string]: unknown;
 };
+
+// 모두의 지도 집계 (T12.11, PRD 11.5, CROWD-01~06, SET-07). 새 판 1장 목적, 2장 항목, 13장, 16장과 변경 예정 절이 함께 쓴다.
+const crowdPurpose =
+  "즐겨찾기와 방문 기록을 이름 없이 모아 3명 이상일 때만 식당별 숫자(저장, 단골, 이번 주)로 보여 주고, 후기가 적은 식당의 추천 순서에 참고하기";
+const crowdParagraphs = [
+  "즐겨찾기와 방문 기록은 작성자 이름 없이 식당별 숫자로 모아 모두의 지도와 식당 화면에 보여 줍니다. 저장은 그 식당을 즐겨찾기한 사람 수, 단골은 최근 90일 동안 서로 다른 2일 이상 다녀간 사람 수, 이번 주는 최근 7일 동안 다녀간 사람 수입니다.",
+  "각 숫자는 3명 이상일 때만 보이고, 3명이 안 되면 숫자를 보여 주지 않습니다. 후기가 3건 미만인 식당은 이 숫자를 추천 순서에 참고합니다.",
+  "가입한 지 하루가 지나지 않은 계정, 다녀간 기록이 없는 계정, 집계 제외를 켠 계정, 이용이 정지된 계정은 숫자에 넣지 않습니다.",
+  "숫자는 하루에 한 번 새로 만듭니다. 탈퇴, 즐겨찾기 해제, 집계 제외는 다음 날 숫자부터 반영됩니다.",
+  '집계 제외는 나 탭 설정의 "내 저장과 방문을 모두의 지도 숫자에서 빼기"에서 켜고 끌 수 있습니다.',
+] as const;
+
+/** 오늘(KST 날짜 키)에 보일 처리방침과 그 시행일. 시행일 전에는 지금 판(공지 기간이면 변경 예정 절을 앞에), 시행일부터 새 판 */
+export function privacyDocument(
+  todayKey: string,
+  from: string | null = PRIVACY_NOTICE_FROM,
+  next: string | null = PRIVACY_EFFECTIVE,
+): { doc: LegalDocument; effective: string } {
+  const current: LegalDocument = legalCopy.privacy;
+  const phase = privacyPhase(todayKey, from, next);
+  if (phase === "current" || !next) return { doc: current, effective };
+  const nextDate = koreanDate(next, true);
+  if (phase === "notice") {
+    const changes: LegalSection = {
+      id: "changes",
+      heading: "변경 예정",
+      body: [
+        `${nextDate}부터 이 방침이 바뀝니다. 즐겨찾기와 방문 기록의 처리 목적에 식당별 이름 없는 숫자 집계를 더하고, 13장에 다음 내용을 더합니다.`,
+      ],
+      items: crowdParagraphs,
+    };
+    return {
+      doc: { ...current, sections: [changes, ...current.sections] },
+      effective,
+    };
+  }
+  const sections = current.sections.map((s): LegalSection => {
+    if (s.heading.startsWith("1. "))
+      return { ...s, items: [...(s.items ?? []), crowdPurpose] };
+    if (s.heading.startsWith("2. "))
+      return {
+        ...s,
+        after: s.after?.map((p, i) =>
+          i === 0
+            ? p.replace(
+                "다시 안 갈 곳,",
+                "다시 안 갈 곳, 모두의 지도 집계 제외 설정,",
+              )
+            : p,
+        ),
+      };
+    if (s.heading.startsWith("13. "))
+      return {
+        ...s,
+        heading: "13. 후기, 메뉴, 모두의 지도 집계",
+        body: [...(s.body ?? []), ...crowdParagraphs],
+      };
+    if (s.heading.startsWith("16. "))
+      return {
+        ...s,
+        body: [
+          s.body?.[0] ?? "",
+          `이 방침은 ${nextDate}부터 시행합니다. 이전 방침은 ${effective}부터 시행했습니다.`,
+        ],
+      };
+    return s;
+  });
+  return {
+    doc: { ...current, updated: `${nextDate} 시행`, sections },
+    effective: nextDate,
+  };
+}

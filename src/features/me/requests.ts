@@ -25,6 +25,8 @@ export type NicknameRequest = { nickname: string };
 export type PrefsRequest = Prefs;
 export type AvoidRequest = AvoidChoice;
 export type CravingRequest = { categories: CategorySlug[] };
+/** 모두의 지도 집계 제외 (SET-07, D-49) */
+export type CrowdOptOutRequest = { optOut: boolean };
 /** 좋아하는 음식 (SET-06, D-39). 11종 slug, 5개까지 */
 export type LikedRequest = { categories: string[] };
 

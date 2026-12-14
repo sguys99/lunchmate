@@ -16,6 +16,7 @@ import {
   type SettingsDeps,
   type StoredAvoid,
   saveLiked,
+  saveCrowdOptOut,
 } from "./settings";
 
 const USER = "11111111-1111-4111-8111-111111111111";
@@ -45,6 +46,7 @@ function deps(over: Partial<SettingsDeps> = {}): SettingsDeps {
     insertAvoid: vi.fn(async () => true),
     deleteAvoid: vi.fn(async () => true),
     updateLiked: vi.fn(async () => true),
+    updateCrowdOptOut: vi.fn(async () => true),
     dismissTastePrompt: vi.fn(async () => true),
     readCravings: vi.fn(async () => []),
     updateCravings: vi.fn(async (_u: string, c: string[]) => ({
@@ -412,5 +414,43 @@ describe("좋아하는 음식 저장 (SET-06, T9.17)", () => {
       ok: false,
       error: "save",
     });
+  });
+});
+
+describe("모두의 지도 집계 제외 (SET-07, T12.11)", () => {
+  it("세션 사용자 본인 행에만 켜고 끈다", async () => {
+    const d = deps();
+    expect(await saveCrowdOptOut({ optOut: true }, d)).toEqual({ ok: true });
+    expect(await saveCrowdOptOut({ optOut: false }, d)).toEqual({ ok: true });
+    expect(d.updateCrowdOptOut).toHaveBeenNthCalledWith(1, USER, true);
+    expect(d.updateCrowdOptOut).toHaveBeenNthCalledWith(2, USER, false);
+  });
+
+  it.each([
+    ["다른 사용자 id를 섞으면", { optOut: true, userId: A }],
+    ["boolean이 아니면", { optOut: "true" }],
+    ["값이 없으면", {}],
+  ])("%s 저장하지 않는다", async (_, raw) => {
+    const d = deps();
+    expect(await saveCrowdOptOut(raw, d)).toEqual({
+      ok: false,
+      error: "invalid",
+    });
+    expect(d.updateCrowdOptOut).not.toHaveBeenCalled();
+  });
+
+  it("로그인이 없으면 unauthenticated, 행이 안 바뀌면 save", async () => {
+    expect(
+      await saveCrowdOptOut(
+        { optOut: true },
+        deps({ currentUserId: async () => null }),
+      ),
+    ).toEqual({ ok: false, error: "unauthenticated" });
+    expect(
+      await saveCrowdOptOut(
+        { optOut: true },
+        deps({ updateCrowdOptOut: async () => false }),
+      ),
+    ).toEqual({ ok: false, error: "save" });
   });
 });

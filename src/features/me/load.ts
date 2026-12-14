@@ -37,6 +37,8 @@ export type ProfileData = {
   provider: string | null;
   /** 서버에서만 읽는 본인 역할(T9.10). 관리자 화면 줄을 보일지 서버가 정한다 */
   role: "user" | "admin";
+  /** 모두의 지도 집계 제외(SET-07) */
+  crowd_opt_out: boolean;
 };
 
 export async function loadProfile({
@@ -45,7 +47,7 @@ export async function loadProfile({
 }: MeSession): Promise<ProfileData | null> {
   const { data, error } = await supabase
     .from("profiles")
-    .select("nickname, avatar_url, provider, role")
+    .select("nickname, avatar_url, provider, role, crowd_opt_out")
     .eq("user_id", userId)
     .maybeSingle();
   if (error || !data) return null;

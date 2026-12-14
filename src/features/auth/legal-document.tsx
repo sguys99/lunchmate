@@ -20,7 +20,11 @@ export function LegalDocumentView({ doc }: { doc: LegalDocument }) {
       </header>
       <div className="flex flex-col gap-8">
         {doc.sections.map((s) => (
-          <section key={s.heading} className="flex flex-col gap-2">
+          <section
+            key={s.heading}
+            id={s.id}
+            className="flex scroll-mt-6 flex-col gap-2"
+          >
             <h2 className="type-label">{s.heading}</h2>
             {s.body?.map((p) => (
               <p key={p} className={paragraph}>

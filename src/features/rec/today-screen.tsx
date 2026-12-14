@@ -40,6 +40,7 @@ import { shouldShowTastePrompt } from "@/features/taste/prompt-rule";
 import { TasteBandSlot } from "@/features/taste/slot";
 import { isCategorySlug } from "@/features/place/categories";
 import { searchRadiusFromWalkMinutes } from "@/lib/format/number";
+import { PRIVACY_EFFECTIVE, privacyPhase } from "@/lib/legal-revision";
 import {
   prefetchKakaoSearch,
   restaurantsInRadiusQuery,
@@ -132,6 +133,8 @@ const loadNearby = () => import("./nearby-list");
 /** "어디서 드셨어요?" 띠(FB-08). 조건이 맞을 때만 받는다 */
 const WhereBand = lazy(() => import("./where-band"));
 const DecidedElsewhere = lazy(() => import("./decided-elsewhere"));
+// 처리방침 변경 한 줄 공지(T12.11): 공지 기간에만 받는다(홈 첫 로드 밖)
+const PrivacyNotice = lazy(() => import("./privacy-notice"));
 /** 고르기 원(D-48 B). 엔진과 함께 받는다. 받기 전에는 같은 크기 빈 자리 */
 const loadPick = () => import("./decide-pick");
 const DecidePick = lazy(loadPick);
@@ -469,6 +472,8 @@ export function TodayScreen({
   };
   /* ---------- "어디서 드셨어요?" (FB-08, D-48) ---------- */
   const todayKey = kstDateKey(now);
+  const noticeDate =
+    privacyPhase(todayKey) === "notice" ? PRIVACY_EFFECTIVE : null;
   const ended = decide && data.signedIn && online ? endedMeal(now) : null;
   const endedDecided = useMealDecided(ended, todayKey, ended !== null);
   const showWhere = ended !== null && endedDecided === false;
@@ -1068,6 +1073,11 @@ export function TodayScreen({
           ) : null}
 
           {alts.length > 0 ? null : pollEntries(false)}
+          {noticeDate ? (
+            <Suspense fallback={null}>
+              <PrivacyNotice effective={noticeDate} className="mt-4" />
+            </Suspense>
+          ) : null}
         </div>
 
         <TodayActionBar

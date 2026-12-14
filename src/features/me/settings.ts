@@ -57,6 +57,8 @@ export const avoidSchema = finishOnboardingSchema.shape.avoid;
 export const likedSchema = z.strictObject({
   categories: finishOnboardingSchema.shape.liked,
 });
+/** 모두의 지도 집계 제외(SET-07) */
+export const crowdOptOutSchema = z.strictObject({ optOut: z.boolean() });
 export const cravingSchema = z.strictObject({
   categories: z.array(z.enum(CATEGORY_SLUGS)).max(MAX_CRAVINGS).refine(unique),
 });
@@ -84,6 +86,8 @@ export type SettingsDeps = {
   deleteAvoid: (userId: string, ids: string[]) => Promise<boolean>;
   /** 홈 취향 띠를 닫은 시각을 지금으로(D-39). 성공하면 true */
   dismissTastePrompt: (userId: string) => Promise<boolean>;
+  /** 모두의 지도 집계 제외 저장(SET-07). 본인 행 하나만 바뀌면 true */
+  updateCrowdOptOut: (userId: string, optOut: boolean) => Promise<boolean>;
   /** 좋아하는 음식 저장(SET-06). 성공하면 true */
   updateLiked: (userId: string, categories: string[]) => Promise<boolean>;
   readCravings: (userId: string) => Promise<string[]>;
@@ -297,5 +301,19 @@ export async function dismissTastePrompt(
   const userId = await safe(deps.currentUserId(), null);
   if (!userId) return { ok: false, error: "unauthenticated" };
   const ok = await safe(deps.dismissTastePrompt(userId), false);
+  return ok ? { ok: true } : { ok: false, error: "save" };
+}
+
+/** 모두의 지도 집계 제외(SET-07, CROWD-02, D-49). 다음 날 스냅숏부터 반영된다 */
+export async function saveCrowdOptOut(
+  raw: unknown,
+  deps: Pick<SettingsDeps, "currentUserId" | "updateCrowdOptOut">,
+): Promise<SettingsResult> {
+  const p = await prepare(crowdOptOutSchema, raw, deps);
+  if (!p.ok) return p;
+  const ok = await safe(
+    deps.updateCrowdOptOut(p.userId, p.input.optOut),
+    false,
+  );
   return ok ? { ok: true } : { ok: false, error: "save" };
 }

@@ -11,6 +11,7 @@ import {
   renameOffice,
   saveAvoid,
   saveCravings,
+  saveCrowdOptOut,
   saveLiked,
   dismissTastePrompt,
   saveNickname,
@@ -22,6 +23,7 @@ import type {
   AddOfficeRequest,
   AvoidRequest,
   CravingRequest,
+  CrowdOptOutRequest,
   LikedRequest,
   CravingResult,
   DeleteOfficeResult,
@@ -144,6 +146,15 @@ function depsFor(supabase: Supabase): SettingsDeps {
         .select("user_id");
       return !error && data?.length === 1;
     },
+    async updateCrowdOptOut(userId, optOut) {
+      // 열 단위 권한(t12_2 마이그레이션) + RLS 본인 행. 사용자 id는 세션에서만 온다
+      const { data, error } = await supabase
+        .from("profiles")
+        .update({ crowd_opt_out: optOut })
+        .eq("user_id", userId)
+        .select("user_id");
+      return !error && data?.length === 1;
+    },
     async updateLiked(userId, categories) {
       const { data, error } = await supabase
         .from("preferences")
@@ -242,4 +253,11 @@ export async function saveLikedAction(
 /** 홈 취향 띠 닫기(T9.17, D-39). 홈은 다시 그리지 않는다(띠가 스스로 사라진다) */
 export async function dismissTastePromptAction(): Promise<SettingsResult> {
   return run((deps) => dismissTastePrompt(deps));
+}
+
+/** 모두의 지도 집계 제외(SET-07, D-49) */
+export async function saveCrowdOptOutAction(
+  input: CrowdOptOutRequest,
+): Promise<SettingsResult> {
+  return run((deps) => saveCrowdOptOut(input, deps));
 }

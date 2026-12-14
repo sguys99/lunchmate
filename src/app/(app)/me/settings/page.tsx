@@ -9,6 +9,7 @@ import { ErrorState } from "@/components/states";
 import { historyCopy } from "@/copy/history";
 import { meCopy } from "@/copy/me";
 import { cravingStatus, knownCravings } from "@/features/me/craving";
+import { CrowdOptOutRow } from "@/features/me/crowd-opt-out-row";
 import { DisplaySummary } from "@/features/me/display-summary";
 import { isLikedCategory } from "@/features/onboarding/constants";
 import {
@@ -29,6 +30,8 @@ import { SignOutRow } from "@/features/me/sign-out-row";
 import { categoryLabel } from "@/features/place/categories";
 import { isEnabled } from "@/lib/flags";
 import { formatShortWon } from "@/lib/format";
+import { privacyPhase } from "@/lib/legal-revision";
+import { kstDateKey } from "@/lib/time";
 import { ComingSoon } from "../../coming-soon";
 
 export const metadata: Metadata = { title: historyCopy.settings.metaTitle };
@@ -58,7 +61,11 @@ async function Settings() {
   const office = resolveDefaultOffice(offices);
   const cravings = knownCravings(prefs.cravings);
   const liked = prefs.liked.filter(isLikedCategory);
-  const craving = cravingStatus(cravings, prefs.cravingUntil, new Date());
+  const now = new Date();
+  const craving = cravingStatus(cravings, prefs.cravingUntil, now);
+  // 집계 제외(SET-07)는 처리방침에 적힌 때부터 보인다: 공지 시작일(변경 예정 절)부터, 또는 crowdMap을 켠 환경
+  const showCrowd =
+    isEnabled("crowdMap") || privacyPhase(kstDateKey(now)) !== "current";
   const avoidCount =
     avoid.foods.length + avoid.allergies.length + avoid.custom.length;
 
@@ -113,6 +120,7 @@ async function Settings() {
           label={historyCopy.settings.display}
           value={<DisplaySummary />}
         />
+        {showCrowd ? <CrowdOptOutRow initial={profile.crowd_opt_out} /> : null}
       </SettingsSection>
 
       <SettingsSection title={meCopy.sections.account}>
