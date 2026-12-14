@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import { authCopy } from "@/copy/auth";
 import { feedbackCopy } from "@/copy/feedback";
 import { fromKstWallTime, kstDateKey } from "@/lib/time";
-import { bandView as view, directedToday, promptSource } from "./band-model";
+import {
+  bandView as view,
+  directedToday,
+  FAVORITES_LIMIT,
+  promptSource,
+  saveOfferVisible,
+  type BandLocal,
+} from "./band-model";
 import { pickFeedbackTarget, type MyVisit } from "./feedback-target";
 
 /** 서버(feedbackBandAction)가 고르는 대상을 테스트에서도 같은 함수로 */
@@ -162,5 +169,43 @@ describe("같은 날 질문 띠는 접지 않는다 (FB-01 같은 날, D-48)", (
         target: t ? { visitId: t.visit.id, isNewPrompt: t.isNewPrompt } : null,
       }).kind,
     ).toBe("ask");
+  });
+});
+
+describe("👍 뒤 저장 한 탭 (FB-09, AC-FB-3, T12.8)", () => {
+  const v = visit(kst(2026, 11, 3, 12));
+  const local = (over: Partial<BandLocal> = {}): BandLocal => ({
+    visit: v,
+    answer: "up",
+    reviewId: "r1",
+    detailsSaved: false,
+    ...over,
+  });
+
+  it("👍 저장이 끝난 직후에만 보인다", () => {
+    expect(saveOfferVisible(local(), [])).toBe(true);
+    expect(saveOfferVisible(local({ reviewId: null }), [])).toBe(false);
+    expect(saveOfferVisible(null, [])).toBe(false);
+  });
+
+  it("👎, 안 갔어요 뒤에는 없다", () => {
+    expect(saveOfferVisible(local({ answer: "down" }), [])).toBe(false);
+    expect(
+      saveOfferVisible(local({ answer: "not_visited", reviewId: null }), []),
+    ).toBe(false);
+  });
+
+  it("이미 저장한 곳이면 없다", () => {
+    expect(saveOfferVisible(local(), ["9", v.placeId])).toBe(false);
+  });
+
+  it("즐겨찾기 상한(300곳)에 닿았으면 없다", () => {
+    const full = Array.from({ length: FAVORITES_LIMIT }, (_, i) => `x${i}`);
+    expect(saveOfferVisible(local(), full)).toBe(false);
+    expect(saveOfferVisible(local(), full.slice(1))).toBe(true);
+  });
+
+  it("플래그 crowdMap 꺼짐(favorites null)이면 없다", () => {
+    expect(saveOfferVisible(local(), null)).toBe(false);
   });
 });

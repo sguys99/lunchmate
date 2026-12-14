@@ -1149,6 +1149,7 @@ export function TodayScreen({
         anchor={center}
         anchorPending={locating}
         directedToday={session.directedOn === kstDateKey(now)}
+        favorites={crowd ? data.favorites : null}
         whenHidden={
           // 결정 없이 끝난 끼니(FB-08, D-48)가 먼저, 그다음 설정을 건너뛴 사용자 취향 띠(T9.17, D-39). 피드백 띠가 없는 날에만 그 자리에
           showWhere && ended ? (

@@ -20,6 +20,8 @@ export type FeedbackBandProps = {
   directedToday: boolean;
   /** 피드백 띠가 없을 때 그 자리에 대신 그릴 것(홈 취향 띠, T9.17 D-39). 피드백 띠가 먼저다 */
   whenHidden?: ReactNode;
+  /** 내 즐겨찾기 place_id(홈이 이미 읽은 값). 👍 뒤 저장 한 탭(FB-09)의 숨김 판정. null이면 플래그 crowdMap 꺼짐 */
+  favorites?: readonly string[] | null;
 };
 
 export function FeedbackBandSlot({

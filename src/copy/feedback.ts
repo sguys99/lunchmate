@@ -57,6 +57,11 @@ export const feedbackCopy = {
     foldedActionLabel: "어제 식사 피드백 남기기",
     saved: "남겼습니다. 다음 추천에 반영합니다.",
     sending: "보내는 중입니다.",
+    /** 👍 뒤 저장 한 탭 (FB-09, D-49) */
+    saveOffer: "다음에 또 올까요?",
+    saveOfferAction: "저장해 둘게요",
+    saveOfferLabel: "즐겨찾기에 저장해 둘게요",
+    saveOfferDone: "즐겨찾기에 저장했습니다.",
   },
 
   /** 선택 입력 시트 (FB-02, FB-03, FB-06, FB-07, D-11) */

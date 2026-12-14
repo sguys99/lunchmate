@@ -55,6 +55,7 @@ import {
 import {
   bandView,
   promptSource,
+  saveOfferVisible,
   type BandAnswer,
   type BandLocal,
 } from "./band-model";
@@ -62,6 +63,7 @@ import type { FeedbackBandProps } from "./band-slot";
 import type { MyVisit } from "./feedback-target";
 import { feedbackSubmittedProps, hasDetails, withRetry } from "./review-draft";
 import { useReviewSheet, type ReviewSheetConfig } from "./review-sheet";
+import { SaveOffer } from "./save-offer";
 import { read } from "@/lib/read";
 
 const copy = feedbackCopy.band;
@@ -75,6 +77,7 @@ export default function FeedbackBand({
   anchorPending,
   directedToday,
   whenHidden,
+  favorites = null,
   className,
 }: FeedbackBandProps & { className?: string }) {
   const client = useQueryClient();
@@ -349,6 +352,19 @@ export default function FeedbackBand({
     );
   }
 
+  // 👍 직후 저장 한 탭(FB-09). 이 화면에서 방금 한 답(local)일 때만, 이미 저장했거나 상한이면 없음
+  if (!failed && local && saveOfferVisible(local, favorites)) {
+    body = (
+      <>
+        {body}
+        <SaveOffer
+          visitId={local.visit.id}
+          placeId={local.visit.placeId}
+          placeUrl={placeUrl}
+        />
+      </>
+    );
+  }
   return (
     <div className={className}>
       <AutoHeight>

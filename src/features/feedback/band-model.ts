@@ -131,3 +131,22 @@ export function bandView(input: {
 export function promptSource(v: MyVisit): "rec" | "poll" | "map" | "detail" {
   return v.source;
 }
+
+/** 즐겨찾기 1인 상한. DB 트리거(마이그레이션 20261031120000, favorites_limit_exceeded)와 같은 수 */
+export const FAVORITES_LIMIT = 300;
+
+/**
+ * 👍 뒤 저장 한 탭을 보일까 (FB-09, AC-FB-3, D-49). 이 화면에서 방금 👍가 저장됐을 때만.
+ * favorites는 홈이 이미 읽은 내 즐겨찾기 place_id(load-today). null이면 플래그 crowdMap 꺼짐이라 없음.
+ */
+export function saveOfferVisible(
+  local: BandLocal | null,
+  favorites: readonly string[] | null,
+): boolean {
+  if (!favorites || !local) return false;
+  if (local.answer !== "up" || local.reviewId === null) return false;
+  return (
+    favorites.length < FAVORITES_LIMIT &&
+    !favorites.includes(local.visit.placeId)
+  );
+}
