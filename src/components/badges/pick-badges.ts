@@ -11,7 +11,8 @@ export type PlaceBadge =
   | { kind: "waiting"; level: WaitingLevel; minutesAgo?: number }
   | { kind: "estimate" }
   | { kind: "deal" }
-  | { kind: "report" };
+  | { kind: "report" }
+  | { kind: "mostSaved" };
 
 export type PlaceBadgeKind = PlaceBadge["kind"];
 
@@ -37,6 +38,8 @@ type PriorityKey =
  *      바로 입장도 할인보다 앞이다. 할인은 종료일까지 며칠 남아 있고 상세에서도 보이지만 웨이팅은 30분 뒤 사라진다.
  * 5. deal: DEAL-02. 표시만 하는 정보이고 제품 원칙 6(추천과 광고 분리)에 따라 결정 근거 배지보다 뒤에 둔다.
  * 6. report: 출처 표시. 카드에서는 가장 뒤, 상세의 할인 목록에서는 출처 배지로 항상 함께 둔다(DEAL-02).
+ * 7. mostSaved: REC-15 "많이 저장한 곳"(T12.6). 근처 후보 저장 상위 3곳이면서 5 이상. 결정을 돕지만 급하지 않은 사회 신호라
+ *    제보 다음 맨 뒤다(D-49 세부 선택). 웨이팅과 할인이 둘 다 있으면 자리가 없어 빠진다.
  * estimate는 이 표에 없다. INLINE_BADGE_KINDS라 배지 줄 대신 가격 옆에 붙는다.
  */
 export const BADGE_PRIORITY: readonly PriorityKey[] = [
@@ -47,6 +50,7 @@ export const BADGE_PRIORITY: readonly PriorityKey[] = [
   "waiting:walkIn",
   "deal",
   "report",
+  "mostSaved",
 ];
 
 export const MAX_CARD_BADGES = 2;

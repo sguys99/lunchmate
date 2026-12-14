@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  BASE_SETTINGS,
   makeCandidate,
   makeInput,
   manyCandidates,
@@ -155,5 +156,48 @@ describe("refillDeck (다시 안 갈래요, T5.20)", () => {
   it("채울 곳이 없으면 묶음이 줄어든다", () => {
     const d = refillDeck(input(2), 4, ["p0", null, "p1"]);
     expect(ids(d)).toEqual(["p0", "p1"]);
+  });
+});
+
+describe("많이 저장한 곳 표시 (REC-15, AC-REC-10)", () => {
+  // 서로 다른 카테고리 4곳: 저장 40, 12, 9, 4. 상위 3곳이면서 5 이상은 a, b, c
+  const crowdInput = (crowdPrior: boolean): RecoInput =>
+    makeInput({
+      candidates: [
+        makeCandidate("a", { category: "hansik", saves: 40 }),
+        makeCandidate("b", { category: "jungsik", saves: 12 }),
+        makeCandidate("c", { category: "ilsik", saves: 9 }),
+        makeCandidate("d", { category: "yangsik", saves: 4 }),
+      ],
+      settings: { ...BASE_SETTINGS, crowdPrior },
+    });
+  const marked = (
+    picks: readonly { candidate: { id: string }; mostSaved?: boolean }[],
+  ) =>
+    picks
+      .filter((p) => p.mostSaved)
+      .map((p) => p.candidate.id)
+      .sort();
+
+  it("crowdMap 켜짐: 저장 상위 3곳이면서 5 이상인 카드에만 붙는다", () => {
+    const d = drawDeck(crowdInput(true), 3);
+    const ids = d.result.picks.map((p) => p.candidate.id);
+    expect(marked(d.result.picks)).toEqual(
+      ids.filter((id) => id !== "d").sort(),
+    );
+    const r = refillDeck(crowdInput(true), 3, ["d", null, "a"]);
+    expect(
+      r.result.picks.find((p) => p.candidate.id === "d")?.mostSaved,
+    ).toBeUndefined();
+    expect(r.result.picks.find((p) => p.candidate.id === "a")?.mostSaved).toBe(
+      true,
+    );
+  });
+
+  it("crowdMap 꺼짐: 아무 카드에도 붙지 않는다", () => {
+    expect(marked(drawDeck(crowdInput(false), 3).result.picks)).toEqual([]);
+    expect(
+      marked(refillDeck(crowdInput(false), 3, ["a", null, "b"]).result.picks),
+    ).toEqual([]);
   });
 });

@@ -54,7 +54,20 @@ describe("parsePlaceStatsRow", () => {
         minutesAgo: 10,
       },
       dealCount: 1,
+      crowd: { saves: null, regulars: null, week: null },
     });
+  });
+  it("모두의 지도 숫자(CROWD-01): 3 미만이나 없는 열은 null", () => {
+    expect(
+      parsePlaceStatsRow({ ...statsRow, saves: 24, regulars: 2, week_visitors: null })
+        ?.crowd,
+    ).toEqual({ saves: 24, regulars: null, week: null });
+    expect(
+      toPlaceDetailStats({
+        stats: parsePlaceStatsRow({ ...statsRow, saves: 24, regulars: 9, week_visitors: 5 }),
+        now: NOW,
+      }).crowd,
+    ).toEqual({ saves: 24, regulars: 9, week: 5 });
   });
   it("null 열(집계 없음)을 0과 빈 값으로", () => {
     const s = parsePlaceStatsRow({
@@ -160,6 +173,7 @@ describe("toPlaceDetailStats", () => {
       reviewTotal: 0,
       waiting: null,
       deal: null,
+      crowd: { saves: null, regulars: null, week: null },
       myVisit: null,
     });
   });

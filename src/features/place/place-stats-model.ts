@@ -38,7 +38,12 @@ export type PlaceStatsRow = Nullable<{
   wait_reported_at: string;
   wait_minutes_ago: number;
   deal_count: number;
-}>;
+}> & {
+  /** CROWD-01 열(T12.2). 옛 응답이면 없을 수 있다 */
+  saves?: number | null;
+  regulars?: number | null;
+  week_visitors?: number | null;
+};
 
 /** 식당 익명 집계. 추천(T6.11, T6.25)과 카드 배지, 상세가 함께 쓴다 */
 export type PlaceStats = {
@@ -62,7 +67,21 @@ export type PlaceStats = {
   } | null;
   /** 지금 보이는 할인 수. 표시만, 점수 반영 0 (AC-DEAL-2) */
   readonly dealCount: number;
+  /** 저장, 단골, 이번 주 다녀간 사람 수(CROWD-01). 3명 미만이면 null(k-익명, CROWD-03) */
+  readonly crowd: CrowdNumbers;
 };
+
+export type CrowdNumbers = {
+  readonly saves: number | null;
+  readonly regulars: number | null;
+  readonly week: number | null;
+};
+
+/** 서버가 3 미만을 null로 주지만, 옛 응답이나 잘못된 값이 0~2로 새지 않게 여기서도 막는다 */
+const crowdCount = (v: number | null | undefined) =>
+  typeof v === "number" && Number.isFinite(v) && v >= 3 ? Math.floor(v) : null;
+
+const NO_CROWD: CrowdNumbers = { saves: null, regulars: null, week: null };
 
 const n = (v: number | null | undefined) =>
   typeof v === "number" && Number.isFinite(v) ? v : 0;
@@ -100,6 +119,11 @@ export function parsePlaceStatsRow(row: PlaceStatsRow): PlaceStats | null {
           }
         : null,
     dealCount: n(row.deal_count),
+    crowd: {
+      saves: crowdCount(row.saves),
+      regulars: crowdCount(row.regulars),
+      week: crowdCount(row.week_visitors),
+    },
   };
 }
 
@@ -117,6 +141,7 @@ export function emptyPlaceStats(placeId: string): PlaceStats {
     closed: false,
     wait: null,
     dealCount: 0,
+    crowd: NO_CROWD,
   };
 }
 
@@ -303,6 +328,7 @@ export function toPlaceDetailStats(input: {
           untilLabel: monthDayLabel(firstDeal.endsOn) || null,
         }
       : null,
+    crowd: s?.crowd ?? NO_CROWD,
     myVisit: lastVisit
       ? {
           dateLabel: monthDayLabel(lastVisit.visitedOn),

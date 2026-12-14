@@ -8,7 +8,7 @@ import { resolvePrice } from "@/features/place/price-estimate";
 import { priceBandParts, walkMinutesFromMeters } from "@/lib/format/number";
 import type { KakaoRestaurant } from "@/lib/kakao/local";
 import type { LatLng } from "@/lib/map/types";
-import type { RecoPick } from "@/lib/reco/types";
+import type { Candidate, RecoPick } from "@/lib/reco/types";
 import { WAIT_REPORT_TTL_MS, isExpired, type Meal } from "@/lib/time";
 import { reasonWithoutWalk } from "./reason";
 
@@ -48,6 +48,23 @@ export function priceNumber(priceKRW: number): CardNumber {
   };
 }
 
+/** REC-15 "많이 저장한 곳": 근처 후보 저장 상위 몇 곳, 최소 저장 수 (AC-REC-10) */
+export const MOST_SAVED_TOP = 3;
+export const MOST_SAVED_MIN = 5;
+
+/**
+ * 근처 후보(하드 필터 전 전체) 중 저장 상위 3곳이면서 저장 5 이상인 place_id (REC-15, T12.6).
+ * 저장 수가 같으면 들어온 순서(카카오 거리순)가 앞선다. deck.ts가 crowdMap(settings.crowdPrior) 켜짐일 때만 부른다.
+ */
+export function topSavedIds(
+  candidates: readonly Pick<Candidate, "id" | "saves">[],
+): ReadonlySet<string> {
+  const ranked = candidates
+    .filter((c) => (c.saves ?? 0) >= MOST_SAVED_MIN)
+    .sort((a, b) => (b.saves ?? 0) - (a.saves ?? 0));
+  return new Set(ranked.slice(0, MOST_SAVED_TOP).map((c) => c.id));
+}
+
 /** 카드 배지 후보. 웨이팅은 30분 안 제보만(PLACE-07), 할인은 표시만(AC-DEAL-2). 우선순위와 개수는 PlaceBadges */
 export function cardBadges(pick: RecoPick, now: Date): PlaceBadge[] {
   const c = pick.candidate;
@@ -64,6 +81,7 @@ export function cardBadges(pick: RecoPick, now: Date): PlaceBadge[] {
     });
   }
   if (c.deal?.active) out.push({ kind: "deal" });
+  if (pick.mostSaved) out.push({ kind: "mostSaved" });
   return out;
 }
 

@@ -116,12 +116,34 @@ describe("pickBadges (T3.2 규칙: 기피 > 웨이팅 > 할인 > 제보, 추정�
         "closedToday",
         "deal",
         "estimate",
+        "mostSaved",
         "report",
         "waiting:long",
         "waiting:short",
         "waiting:walkIn",
       ].sort(),
     );
+  });
+});
+
+describe("많이 저장한 곳 (REC-15, D-49: 제보 다음 맨 뒤)", () => {
+  it("웨이팅과 할인이 있으면 자리가 없어 빠진다(최대 2개)", () => {
+    const picked = pickBadges([
+      { kind: "mostSaved" },
+      { kind: "deal" },
+      { kind: "waiting", level: "walkIn" },
+    ]);
+    expect(kinds(picked)).toEqual(["waiting:walkIn", "deal"]);
+  });
+
+  it("제보 다음이고, 한 자리가 남으면 붙는다", () => {
+    expect(BADGE_PRIORITY.at(-1)).toBe("mostSaved");
+    expect(
+      kinds(pickBadges([{ kind: "mostSaved" }, { kind: "deal" }])),
+    ).toEqual(["deal", "mostSaved"]);
+    expect(
+      kinds(pickBadges([{ kind: "mostSaved" }, { kind: "report" }])),
+    ).toEqual(["report", "mostSaved"]);
   });
 });
 

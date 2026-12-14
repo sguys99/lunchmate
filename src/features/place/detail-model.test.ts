@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATEGORY_PRICE_ESTIMATE } from "./price-estimate";
 import {
+  crowdLineItems,
   detailPrice,
   detailThumbs,
   medianPrice,
@@ -113,5 +114,27 @@ describe("priceScale", () => {
       min: 4000,
       max: 25000,
     });
+  });
+});
+
+describe("모두의 지도 숫자 줄 (PLACE-10, AC-PLACE-1)", () => {
+  const labels = { saves: "저장", regulars: "단골", week: "이번 주" };
+  it("저장, 단골, 이번 주 순서로 null은 뺀다", () => {
+    expect(crowdLineItems({ saves: 24, regulars: 9, week: 5 }, labels)).toEqual(
+      [
+        { label: "저장", value: 24 },
+        { label: "단골", value: 9 },
+        { label: "이번 주", value: 5 },
+      ],
+    );
+    expect(
+      crowdLineItems({ saves: null, regulars: 9, week: null }, labels),
+    ).toEqual([{ label: "단골", value: 9 }]);
+  });
+  it("셋 다 null이거나 값이 없으면 줄이 없다", () => {
+    expect(
+      crowdLineItems({ saves: null, regulars: null, week: null }, labels),
+    ).toEqual([]);
+    expect(crowdLineItems(undefined, labels)).toEqual([]);
   });
 });

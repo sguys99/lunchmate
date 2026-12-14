@@ -56,12 +56,13 @@ import {
   naverPlaceSearchUrl,
   type DirectionsOrigin,
 } from "@/lib/naver/directions";
+import { isEnabled } from "@/lib/flags";
 import { useOnlineStatus } from "@/lib/network";
 import type { Meal } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { toast } from "@/components/ui/lazy-toaster";
 import { categoryLabel } from "../categories";
-import type { PlaceReview } from "../detail-model";
+import { crowdLineItems, type PlaceReview } from "../detail-model";
 import { usePlaceDeals, usePlaceDetailStats } from "../use-place-stats";
 import { CATEGORY_INK } from "../category-ink";
 import {
@@ -157,6 +158,33 @@ export function PlaceDetail(props: PlaceDetailProps) {
 }
 
 /* ---------- 본문 ---------- */
+
+/** PLACE-10 숫자 줄(T12.6): "저장 24 | 단골 9 | 이번 주 5", 얇은 세로선, null은 빼고 다 없으면 그리지 않는다 */
+function CrowdLine({
+  crowd,
+  className,
+}: {
+  crowd: PlaceDetailStats["crowd"];
+  className?: string;
+}) {
+  const items = crowdLineItems(crowd, copy.crowd);
+  if (items.length === 0) return null;
+  return (
+    <p
+      className={cn(
+        "flex flex-wrap items-center gap-2 type-caption text-muted-foreground tabular-nums",
+        className,
+      )}
+    >
+      {items.map((it, i) => (
+        <span key={it.label} className="flex items-center gap-2">
+          {i > 0 ? <span aria-hidden className="h-2.5 w-px bg-border" /> : null}
+          {it.label} <span className="text-foreground">{it.value}</span>
+        </span>
+      ))}
+    </p>
+  );
+}
 
 function badgesOf(stats: PlaceDetailStats): PlaceBadge[] {
   const list: PlaceBadge[] = [];
@@ -298,6 +326,9 @@ export function PlaceDetailBody({
         pending={pending}
         className="mt-5"
       />
+      {isEnabled("crowdMap") ? (
+        <CrowdLine crowd={stats.crowd} className="mt-3" />
+      ) : null}
       <PlaceBadges badges={badgesOf(stats)} className="mt-4" />
       {/* 메뉴판(T10.16, D-35 C): 실제 상세(목업 집계가 아닌 것)에서만, menuReports 플래그가 켜졌을 때 */}
       {live && menuReportsOn() ? (

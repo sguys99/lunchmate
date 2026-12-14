@@ -21,6 +21,7 @@ import type {
   ScoredCandidate,
 } from "@/lib/reco/types";
 import { algoVersion } from "@/lib/reco/version";
+import { topSavedIds } from "./card-model";
 
 export type Deck = {
   result: RecoResult;
@@ -28,11 +29,34 @@ export type Deck = {
   recycled: boolean;
 };
 
+/**
+ * REC-15 "많이 저장한 곳"(T12.6): 근처 후보 전체에서 저장 상위 3곳(5 이상)인 카드에 표시를 붙인다.
+ * settings.crowdPrior는 서버가 flags.crowdMap으로 정한 값이라 꺼져 있으면 그대로 둔다.
+ * 화면(today-screen, 홈 첫 로드)을 고치지 않고 엔진 묶음 안에서 붙인다(T12.6 완료 기준 홈 번들 증가 0).
+ */
+function markMostSaved(deck: Deck, input: RecoInput): Deck {
+  if (!input.settings.crowdPrior) return deck;
+  const top = topSavedIds(input.candidates);
+  if (top.size === 0) return deck;
+  const picks = deck.result.picks.map((p) =>
+    top.has(p.candidate.id) ? { ...p, mostSaved: true } : p,
+  );
+  return { ...deck, result: { ...deck.result, picks } };
+}
+
 export function drawDeck(
   input: RecoInput,
   seed: number,
   /** 다시 고를 때도 빼고 싶은 곳(지금 화면의 곳) */
   fallbackExclude: ReadonlySet<string> = new Set(),
+): Deck {
+  return markMostSaved(draw(input, seed, fallbackExclude), input);
+}
+
+function draw(
+  input: RecoInput,
+  seed: number,
+  fallbackExclude: ReadonlySet<string>,
 ): Deck {
   const first = recommend(input, seededRng(seed));
   const want = Math.min(PICK_COUNT, first.eligibleCount);
@@ -55,6 +79,14 @@ export function drawDeck(
  * 지키던 곳이 이제 하드 필터에 걸리면(다시 안 갈 곳 등) 그 자리도 비운다. 채울 곳이 모자라면 묶음이 줄어든다.
  */
 export function refillDeck(
+  input: RecoInput,
+  seed: number,
+  slots: readonly (string | null)[],
+): Deck {
+  return markMostSaved(refill(input, seed, slots), input);
+}
+
+function refill(
   input: RecoInput,
   seed: number,
   slots: readonly (string | null)[],

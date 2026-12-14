@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { recommend } from "@/lib/reco/recommend";
 import { seededRng } from "@/lib/reco/pick-one";
 import { makeCandidate, makeInput, NOW } from "@/lib/reco/test-fixtures";
-import { cardBadges, priceNumber, toCard, toCards } from "./card-model";
+import {
+  cardBadges,
+  priceNumber,
+  toCard,
+  toCards,
+  topSavedIds,
+} from "./card-model";
 import { heroNameSize, nameWidthUnits } from "./hero-name";
 
 const place = {
@@ -70,6 +76,38 @@ describe("카드 표시 값 (REC-06)", () => {
 
   it("카카오 값이 없는 곳은 묶음에서 뺀다", () => {
     expect(toCards([pickOf()], new Map(), "lunch", NOW)).toEqual([]);
+  });
+});
+
+describe("많이 저장한 곳 (REC-15, AC-REC-10)", () => {
+  const c = (id: string, saves: number | null) => ({ id, saves });
+
+  it("근처 후보 저장 상위 3곳이면서 저장 5 이상만", () => {
+    const top = topSavedIds([
+      c("a", 40),
+      c("b", 4),
+      c("c", 12),
+      c("d", null),
+      c("e", 5),
+      c("f", 9),
+    ]);
+    expect([...top].sort()).toEqual(["a", "c", "f"]);
+  });
+
+  it("5 미만은 상위여도 없고, 같은 수는 들어온 순서(거리순)가 앞선다", () => {
+    expect(topSavedIds([c("a", 4), c("b", 3), c("c", null)]).size).toBe(0);
+    expect([
+      ...topSavedIds([c("a", 5), c("b", 7), c("c", 5), c("d", 5)]),
+    ]).toEqual(["b", "a", "c"]);
+  });
+
+  it("표시(mostSaved)가 붙은 카드에만 배지 후보로 붙는다. 할인 뒤에 둔다", () => {
+    const pick = pickOf({ deal: { active: true } });
+    expect(cardBadges({ ...pick, mostSaved: true }, NOW)).toEqual([
+      { kind: "deal" },
+      { kind: "mostSaved" },
+    ]);
+    expect(cardBadges(pick, NOW)).toEqual([{ kind: "deal" }]);
   });
 });
 

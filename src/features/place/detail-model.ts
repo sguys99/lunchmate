@@ -72,6 +72,12 @@ export type PlaceDetailStats = {
     readonly dateLabel: string;
     readonly rating: "up" | "down" | null;
   } | null;
+  /** 모두의 지도 숫자 줄(PLACE-10, T12.6). 3명 미만은 null. 없으면(목업) 줄이 없다 */
+  readonly crowd?: {
+    readonly saves: number | null;
+    readonly regulars: number | null;
+    readonly week: number | null;
+  };
 };
 
 /** 6단계 집계 전, 또는 집계가 아직 없는 식당 */
@@ -85,6 +91,23 @@ export const EMPTY_PLACE_STATS: PlaceDetailStats = {
   deal: null,
   myVisit: null,
 };
+
+/* ---------- 모두의 지도 숫자 줄 ---------- */
+
+/**
+ * PLACE-10 "저장 24 | 단골 9 | 이번 주 5". null인 값은 빼고, 셋 다 null이면 빈 배열(줄 없음, AC-PLACE-1).
+ * labels는 placeCopy.crowd(문구는 copy에 둔다).
+ */
+export function crowdLineItems(
+  crowd: PlaceDetailStats["crowd"],
+  labels: { saves: string; regulars: string; week: string },
+): { label: string; value: number }[] {
+  if (!crowd) return [];
+  return (["saves", "regulars", "week"] as const).flatMap((k) => {
+    const value = crowd[k];
+    return value === null ? [] : [{ label: labels[k], value }];
+  });
+}
 
 /* ---------- 가격 ---------- */
 

@@ -33,6 +33,13 @@ export const placeCopy = {
     overBudget: "예산 넘음",
   },
 
+  /** 모두의 지도 숫자 줄 라벨 (PLACE-10, T12.6). 명사형 */
+  crowd: {
+    saves: "저장",
+    regulars: "단골",
+    week: "이번 주",
+  },
+
   /** 가격 (PLACE-02) */
   price: {
     title: "가격",

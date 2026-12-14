@@ -193,6 +193,8 @@ export type RecoPick = ScoredCandidate & {
   /** 카드 이유 1줄 (명사형, 쉼표 구분) */
   reason: string;
   reasonKinds: readonly ReasonKind[];
+  /** REC-15 "많이 저장한 곳" 배지 대상(T12.6). 점수와 무관한 표시 값이고 features/rec/deck이 붙인다 */
+  mostSaved?: boolean;
 };
 
 /** 하드 필터로 빠진 수 (REC-09 완화 제안용). 한 곳은 처음 걸린 규칙 하나에만 센다 */

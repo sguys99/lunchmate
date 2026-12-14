@@ -27,6 +27,7 @@ import { lazy, Suspense, type ReactNode } from "react";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { focusRing } from "@/components/ui/interaction";
 import { badgeCopy } from "@/copy/badges";
+import { mostSavedBadgeCopy } from "@/copy/badge-most-saved";
 import { cn } from "@/lib/utils";
 import {
   MAX_CARD_BADGES,
@@ -222,6 +223,17 @@ export function BadgeFor({
       return <AvoidWarningBadge {...props} />;
     case "closedToday":
       return <ClosedTodayBadge {...props} />;
+    case "mostSaved":
+      // REC-15(T12.6): 제보처럼 아이콘 없는 중립 배지
+      return (
+        <DomainBadge
+          kind="mostSaved"
+          tone="neutral"
+          label={mostSavedBadgeCopy.label}
+          srLabel={mostSavedBadgeCopy.ariaLabel}
+          {...props}
+        />
+      );
   }
 }
 
