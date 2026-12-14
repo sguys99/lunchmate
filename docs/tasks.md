@@ -96,7 +96,8 @@ T10.12 진행해줘. 시작 전에 관련 PRD ID와 AC를 요약하고,
 
 > 12/09 사용자 결정: 출시(G10)를 막지 않는 새 단계, 방향 B 모두의 지도, 신호 3종, 여정 아이디어 3개, 점수 반영 포함. 세부 정의, 기준값, 화면 규칙은 `docs/specs/T12.md`. 플래그 `crowdMap`(NEXT_PUBLIC_CROWD, 기본 꺼짐) 하나로 숨긴 채 푸시. 켜기는 11단계 켠 뒤.
 
-- [ ] T12.12 분석 이벤트, 390, 1280, 다크, lint:copy, bundle-log 기록, 플래그 켠 미리보기 확인. 완료 기준: DoD(rules.md 2.1)
+- [ ] T12.14 main PR 합치기 직전: `src/lib/legal-revision.ts` PRIVACY_NOTICE_FROM(합치는 날), PRIVACY_EFFECTIVE(+7일) 채우기, 합친 뒤 오늘 탭 공지 확인. 완료 기준: 프로덕션 /privacy#changes
+- [ ] T12.15 `[실기기]` 플래그 켠 미리보기(Vercel 보호, feat/map Preview만 NEXT_PUBLIC_CROWD=true): 지도 전환과 콜드 스타트, 나 탭 집계 제외 토글, 카카오톡 인앱, iOS Safari
 - [ ] T12.13 **G12 확인**: 처리방침 시행일 뒤 pg_cron 등록 마이그레이션(KST 05:00) + 플래그 켜기(조건: 11단계 켬, 지도 열람 세션 중 기준 넘는 곳 1곳 이상 보인 비율 확인). 켜고 2주 뒤 algo_version별 수락률로 C 상한 재결정
 
 ---
