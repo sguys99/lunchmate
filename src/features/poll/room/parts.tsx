@@ -26,11 +26,15 @@ import type { CandidatePlace } from "./use-candidate-places";
 export const buttonClass = (...args: Parameters<typeof rawButtonClass>) =>
   cn(rawButtonClass(...args));
 
+// 세로선은 눈에만, 화면 낭독기에는 쉼표로 끊어 읽게 한다("원대저장 24"처럼 붙지 않게)
 const divider = (
-  <span
-    aria-hidden
-    className="mx-2 inline-block h-3 w-px translate-y-0.5 bg-border"
-  />
+  <>
+    <span
+      aria-hidden
+      className="mx-2 inline-block h-3 w-px translate-y-0.5 bg-border"
+    />
+    <span className="sr-only">, </span>
+  </>
 );
 
 /* ---------- 틀 ---------- */

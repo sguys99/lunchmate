@@ -178,7 +178,12 @@ function CrowdLine({
     >
       {items.map((it, i) => (
         <span key={it.label} className="flex items-center gap-2">
-          {i > 0 ? <span aria-hidden className="h-2.5 w-px bg-border" /> : null}
+          {i > 0 ? (
+            <>
+              <span aria-hidden className="h-2.5 w-px bg-border" />
+              <span className="sr-only">, </span>
+            </>
+          ) : null}
           {it.label} <span className="text-foreground">{it.value}</span>
         </span>
       ))}

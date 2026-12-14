@@ -124,7 +124,12 @@ export function CrowdNumbers({
     <span className="flex items-center gap-2.5 type-caption whitespace-nowrap text-muted-foreground tabular-nums">
       {items.map(([key, node], i) => (
         <span key={key} className="flex items-center gap-2.5">
-          {i > 0 ? <span aria-hidden className="h-3 w-px bg-border" /> : null}
+          {i > 0 ? (
+            <>
+              <span aria-hidden className="h-3 w-px bg-border" />
+              <span className="sr-only">, </span>
+            </>
+          ) : null}
           <span>{node}</span>
         </span>
       ))}

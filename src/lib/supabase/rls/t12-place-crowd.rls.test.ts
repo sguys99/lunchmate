@@ -71,6 +71,7 @@ describe.skipIf(!ready)(
     let c: TestUser;
     let fresh: TestUser; // 가입 1일 미만
     let out: TestUser; // 집계 제외(opt-out)
+    let idle: TestUser; // 다녀온 기록 0건 (AC-CROWD-3, T12.12)
 
     const P_SAVE3 = placeId();
     const P_SAVE2 = placeId();
@@ -78,7 +79,8 @@ describe.skipIf(!ready)(
     const P_OUT = placeId();
     const P_REG = placeId();
     const P_SAME = placeId();
-    const ALL = [P_SAVE3, P_SAVE2, P_FRESH, P_OUT, P_REG, P_SAME];
+    const P_IDLE = placeId();
+    const ALL = [P_SAVE3, P_SAVE2, P_FRESH, P_OUT, P_REG, P_SAME, P_IDLE];
 
     async function favorite(user: TestUser, place: string) {
       const r = await rest(e, "favorites", {
@@ -146,18 +148,19 @@ describe.skipIf(!ready)(
     }
 
     beforeAll(async () => {
-      [a, b, c, fresh, out] = await Promise.all([
+      [a, b, c, fresh, out, idle] = await Promise.all([
         createTestUser(e, runId, "a"),
         createTestUser(e, runId, "b"),
         createTestUser(e, runId, "c"),
         createTestUser(e, runId, "fresh"),
         createTestUser(e, runId, "out"),
+        createTestUser(e, runId, "idle"),
       ]);
       // fresh만 빼고 가입 2일 전으로
       await adminPatch(
         e,
         "profiles",
-        `user_id=in.(${[a, b, c, out].map((u) => u.id).join(",")})`,
+        `user_id=in.(${[a, b, c, out, idle].map((u) => u.id).join(",")})`,
         { created_at: new Date(Date.now() - 2 * DAY).toISOString() },
       );
       // 본인은 자기 opt-out 열을 고칠 수 있다
@@ -174,6 +177,7 @@ describe.skipIf(!ready)(
       for (const u of [a, b]) await favorite(u, P_SAVE2);
       for (const u of [a, b, fresh]) await favorite(u, P_FRESH);
       for (const u of [a, b, out]) await favorite(u, P_OUT);
+      for (const u of [a, b, idle]) await favorite(u, P_IDLE);
 
       // 단골: a, b, c는 서로 다른 2일. fresh, out은 오늘 1번(셀 계정이면 이번 주에 들어갈 사람)
       for (const u of [a, b, c]) {
@@ -197,7 +201,7 @@ describe.skipIf(!ready)(
 
     afterAll(async () => {
       await Promise.all(
-        [a, b, c, fresh, out].map((u) => u && deleteAuthUser(e, u.id)),
+        [a, b, c, fresh, out, idle].map((u) => u && deleteAuthUser(e, u.id)),
       );
       // 사용자가 지워졌으니 다시 갱신하면 이 place_id의 스냅숏 행이 사라진다
       await adminRpc(e, "refresh_place_crowd", { p_place_ids: ALL });
@@ -223,9 +227,10 @@ describe.skipIf(!ready)(
       });
     });
 
-    it("가입 1일 미만 계정과 opt-out 계정은 세지 않는다", async () => {
+    it("가입 1일 미만, 다녀온 기록 0건, opt-out 계정은 세지 않는다 (AC-CROWD-3)", async () => {
       expect((await crowd(P_FRESH)).saves).toBeNull();
       expect((await crowd(P_OUT)).saves).toBeNull();
+      expect((await crowd(P_IDLE)).saves).toBeNull();
       // P_REG 이번 주에 fresh, out도 다녀왔지만 3명 그대로(5명 아님)
       expect((await crowd(P_REG)).week_visitors).toBe(3);
     });
@@ -271,6 +276,17 @@ describe.skipIf(!ready)(
         { method: "PATCH", token: b.token, body: { crowd_opt_out: false } },
       );
       expect(patchOther.data ?? []).toEqual([]);
+    });
+
+    // 마지막에 둔다: P_SAVE2 스냅숏을 바꾼다
+    it("새 저장은 스냅숏을 다시 만들기 전까지 숫자를 바꾸지 않는다 (AC-CROWD-5)", async () => {
+      await favorite(c, P_SAVE2);
+      expect((await crowd(P_SAVE2)).saves).toBeNull();
+      const r = await adminRpc(e, "refresh_place_crowd", {
+        p_place_ids: [P_SAVE2],
+      });
+      expect(r.error).toBeNull();
+      expect((await crowd(P_SAVE2)).saves).toBe(3);
     });
   },
 );
