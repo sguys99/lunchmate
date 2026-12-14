@@ -415,7 +415,7 @@ export function CandidateArt({
   );
 }
 
-/** 메타 "도보 4분 | 1인 9천 원대" (D-14 안건 12) */
+/** 메타 "도보 4분 | 1인 9천 원대 | 저장 24" (D-14 안건 12, 저장은 POLL-14 값 있을 때만) */
 export function CandidateMeta({ place }: { place: CandidatePlace }) {
   if (place.status !== "resolved") return null;
   return (
@@ -426,6 +426,12 @@ export function CandidateMeta({ place }: { place: CandidatePlace }) {
         <>
           {divider}
           {copy.candidate.price} {formatPriceBand(place.price.priceKRW)}
+        </>
+      ) : null}
+      {place.saves !== null ? (
+        <>
+          {divider}
+          {copy.candidate.saves} {place.saves}
         </>
       ) : null}
     </p>

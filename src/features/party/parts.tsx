@@ -13,6 +13,8 @@ import { partyCopy as copy } from "@/copy/party";
 import { categoryLabel } from "@/features/place/categories";
 import { CATEGORY_INK } from "@/features/place/category-ink";
 import { CategoryIllustration } from "@/features/place/illustrations";
+import { candidateSaves } from "@/features/poll/room/model";
+import { isEnabled } from "@/lib/flags";
 import { formatShortWon, priceBandParts } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
@@ -302,10 +304,23 @@ export function CandidateNumbers({
   );
 }
 
+/** "한식 | 저장 24" (저장은 PARTY-08, flags.crowdMap 켜짐이고 값 있을 때만) */
 export function CategoryLine({ c }: { c: PartyPick }) {
+  const saves = candidateSaves(c.saves, isEnabled("crowdMap"));
   return (
-    <span className={cn("type-caption", CATEGORY_INK[c.category])}>
-      {categoryLabel(c.category)}
+    <span className="type-caption">
+      <span className={CATEGORY_INK[c.category]}>
+        {categoryLabel(c.category)}
+      </span>
+      {saves !== null ? (
+        <span className="text-muted-foreground tabular-nums">
+          <span
+            aria-hidden
+            className="mx-2 inline-block h-3 w-px translate-y-0.5 bg-border"
+          />
+          {copy.candidate.saves} {saves}
+        </span>
+      ) : null}
     </span>
   );
 }

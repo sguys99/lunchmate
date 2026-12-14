@@ -82,6 +82,8 @@ export const partyCopy = {
     thumbs: "만족",
     thumbsUnit: "%",
     thumbsNone: "후기 적음",
+    /** 저장 수(PARTY-08) "저장 24" */
+    saves: "저장",
     estimate: "추정",
     estimateLabel: "추정 가격",
     includeLabel: (name: string) => `${name} 투표에 넣기`,

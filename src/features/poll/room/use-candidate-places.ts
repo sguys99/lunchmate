@@ -3,6 +3,7 @@
 // - DB 후보는 place_id, place_url뿐이다. 이름은 투표방 기준점 주변 FD6 매칭(세션 메모리)으로 찾고 저장하지 않는다.
 // - 도보 분은 기준점에서 직선거리 × 1.3 ÷ 67(CLAUDE.md 8장). 기준점은 방장 사무실 핀이라 "투표방 기준"이다.
 // - 가격과 할인 수는 place_stats 집계(익명). 제보가 없으면 카테고리 추정가. 할인은 표시만(DEAL-05, 제휴 없음).
+// - 저장 수(POLL-14)는 같은 place_stats 응답의 열만 읽는다. flags.crowdMap 꺼짐이면 null.
 // - place_names_resolved(screen poll)는 해석이 끝날 때마다 한 번. 개수만 보낸다.
 import { useEffect, useMemo, useRef } from "react";
 import { categoryLabel, type CategorySlug } from "@/features/place/categories";
@@ -19,10 +20,12 @@ import {
   kakaoCategoryText,
 } from "@/features/rec/kakao-category";
 import { track } from "@/lib/analytics";
+import { isEnabled } from "@/lib/flags";
 import { walkMinutesFromMeters } from "@/lib/format";
 import { kakaoPlaceUrl } from "@/lib/kakao/local";
 import type { LatLng } from "@/lib/map/types";
 import type { Meal } from "@/lib/time";
+import { candidateSaves } from "./model";
 
 export type CandidatePlace =
   | {
@@ -46,6 +49,8 @@ export type CandidatePlace =
       /** 집계를 안 불렀으면(미리보기) null */
       readonly price: ResolvedPrice | null;
       readonly dealCount: number;
+      /** 저장 수(POLL-14). 3 미만, 집계 없음, 플래그 꺼짐이면 null */
+      readonly saves: number | null;
       /** 기피 판정용 업종(서버로 판정만 보내고 저장하지 않는다) */
       readonly categoryText: string;
       readonly categoryLabel: string;
@@ -118,6 +123,10 @@ export function useCandidatePlaces(
               )
             : null,
           dealCount: s?.dealCount ?? 0,
+          saves: candidateSaves(
+            s?.crowd.saves,
+            options.withStats && isEnabled("crowdMap"),
+          ),
           categoryText: kakaoCategoryText(r.place.categoryName),
           categoryLabel: categoryLabel(slug),
         };

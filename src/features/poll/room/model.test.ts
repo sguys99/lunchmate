@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   applySnapshot,
   approvedCandidates,
+  candidateSaves,
   leaders,
   rankByVotes,
   readSnapshot,
@@ -338,5 +339,19 @@ describe("파서 (서버)", () => {
       ]),
     )!;
     expect(other.members[0]!.avatarUrl).toBeNull();
+  });
+});
+
+describe("candidateSaves (POLL-14, PARTY-08)", () => {
+  it("켜짐이고 3 이상일 때만 숫자", () => {
+    expect(candidateSaves(24, true)).toBe(24);
+    expect(candidateSaves(3, true)).toBe(3);
+  });
+  it("3 미만, 없음, 꺼짐이면 null", () => {
+    expect(candidateSaves(2, true)).toBeNull();
+    expect(candidateSaves(0, true)).toBeNull();
+    expect(candidateSaves(null, true)).toBeNull();
+    expect(candidateSaves(undefined, true)).toBeNull();
+    expect(candidateSaves(24, false)).toBeNull();
   });
 });

@@ -482,4 +482,57 @@ test.describe("투표방 (실제 DB)", () => {
     await host.context.close();
     await friend.context.close();
   });
+
+  // T12.7 POLL-14: 후보 메타 줄 "저장 24"(값 있을 때만). 집계 응답(placeStatsAction)에 저장 수만 덧붙인다.
+  // NEXT_PUBLIC_CROWD=true 서버에서만. 캡처는 docs/design/shots/t12-7-impl/(390 라이트, 다크)
+  test("POLL-14: 저장 수가 있는 후보만 메타 줄에 저장 수", async ({
+    browser,
+    baseURL,
+  }) => {
+    test.skip(process.env.NEXT_PUBLIC_CROWD !== "true", "crowdMap 켜짐에서만");
+    test.setTimeout(90_000);
+    const host = await member(browser, baseURL!, "psv");
+    cleanups.push(host.cleanup);
+    const poll = await createPoll(host.token);
+    const saves: Record<string, number> = { [PLACES[0]!]: 24, [PLACES[2]!]: 2 };
+    await host.page.route("**/api/read", async (route) => {
+      const body = route.request().postDataJSON() as { fn: string };
+      if (body.fn !== "placeStatsAction") return route.continue();
+      const res = await route.fetch();
+      const rows = (await res.json()) as { placeId: string }[];
+      await route.fulfill({
+        response: res,
+        json: rows.map((r) => ({
+          ...r,
+          crowd: {
+            saves: saves[r.placeId] ?? null,
+            regulars: null,
+            week: null,
+          },
+        })),
+      });
+    });
+    await host.page.goto(`/poll/${poll.invite_code}`);
+    await expect(row(host.page, NAMES[0]!)).toBeVisible({ timeout: 20_000 });
+    // 2는 k-익명 아래라 숨는다(서버도 null을 주지만 화면에서 한 번 더 막는다)
+    await expect(host.page.getByText(/저장 \d+/)).toHaveCount(1, {
+      timeout: 10_000,
+    });
+    await expect(host.page.getByText(/저장 24$/)).toBeVisible();
+    if (
+      process.env.POLL_SHOTS === "1" &&
+      test.info().project.name === "mobile"
+    ) {
+      const dir = join(process.cwd(), "docs/design/shots/t12-7-impl");
+      mkdirSync(dir, { recursive: true });
+      for (const scheme of ["light", "dark"] as const) {
+        await host.page.emulateMedia({ colorScheme: scheme });
+        await host.page.waitForTimeout(400);
+        await host.page.screenshot({
+          path: join(dir, `poll-room-saves__390-${scheme}.png`),
+        });
+      }
+    }
+    await host.context.close();
+  });
 });

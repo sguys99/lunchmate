@@ -272,3 +272,13 @@ export function kstDateIfNotToday(iso: string, nowMs: number): string | null {
     day: "numeric",
   }).format(new Date(target));
 }
+
+/** 투표, 회식 후보 줄 "저장 24"(POLL-14, PARTY-08). 플래그 꺼짐, 값 없음, 3 미만이면 null(서버도 3 미만은 null로 준다, CROWD-03) */
+export function candidateSaves(
+  saves: number | null | undefined,
+  on: boolean,
+): number | null {
+  return on && typeof saves === "number" && saves >= 3
+    ? Math.floor(saves)
+    : null;
+}

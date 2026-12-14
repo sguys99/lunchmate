@@ -46,6 +46,8 @@ export const pollCopy = {
     mine: "내 선택",
     walk: "도보",
     price: "1인",
+    /** 저장 수(POLL-14) "저장 24" */
+    saves: "저장",
     tally: "득표",
     minuteUnit: "분",
     voteUnit: "표",

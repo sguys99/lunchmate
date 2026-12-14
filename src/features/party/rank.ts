@@ -67,6 +67,8 @@ export type PartyPick = {
   price: { krw: number; estimate: boolean; count: number };
   /** 후기 3건 이상일 때만 👍 비율(0~100) */
   thumbsUpRate: number | null;
+  /** 저장 수(PARTY-08, place_stats 같은 응답의 열). 3 미만은 null. 표시 여부는 화면이 flags.crowdMap으로 정한다 */
+  saves: number | null;
   evidence: readonly Evidence[];
   /** 제보로 확인된 조건 수 */
   metCount: number;
@@ -250,6 +252,7 @@ export function rankParty(input: PartyInput): PartyResult {
         total >= MIN_REVIEWS_FOR_REPUTATION
           ? thumbsUpPercent(c.thumbs.up, total)
           : null,
+      saves: stats?.crowd.saves ?? null,
       evidence,
       metCount: evidence.filter((e) => e.status === "met").length,
       score: scored[i]?.score ?? 0,

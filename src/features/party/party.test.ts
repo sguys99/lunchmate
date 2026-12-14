@@ -317,6 +317,24 @@ describe("후보 고르기 (T7.27, D-16 안건 2~5, 11)", () => {
     expect(b.picks.map((p) => p.score)).toEqual(a.picks.map((p) => p.score));
   });
 
+  it("저장 수는 같은 집계의 열을 그대로 싣고 순서에 영향이 없다 (PARTY-08)", () => {
+    const places = [
+      place("1", "음식점 > 한식"),
+      place("2", "음식점 > 한식", 300),
+    ];
+    const crowd = { saves: 24, regulars: null, week: null };
+    const r = rankParty(
+      input({
+        places,
+        statsOf: (id) => (id === "2" ? stats(id, { crowd }) : null),
+      }),
+    );
+    expect(r.picks.map((p) => [p.id, p.saves])).toEqual([
+      ["1", null],
+      ["2", 24],
+    ]);
+  });
+
   it("근거 대부분이 추정이나 정보 없음이면 콜드 스타트 비율이 높다", () => {
     const r = rankParty(input({ places: [place("1", "음식점 > 한식")] }));
     expect(unknownShare(r.picks)).toBe(1);
