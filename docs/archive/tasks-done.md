@@ -534,6 +534,7 @@
 - [x] T12.8 (12/14 완료, FB-09 띠 안 보조 버튼, setFavoriteAction 재사용, 상한 300, 홈 favorites prop, /today 202.7 → 202.8KB, 캡처 t12-8-impl) 식후 👍 직후 "다음에 또 올까요? 저장해 둘게요" 한 탭(이미 저장, 상한이면 숨김), favorite source feedback. 완료 기준: 단위 테스트, 이벤트
 - [x] T12.9 (12/14 완료, REC-16: 21~30일 N주 만, 31일 이상 오랜만, 홈 서버 로드에 favorites(플래그 켰을 때만)) 오래 안 간 단골: 즐겨찾기 + 마지막 방문 21일 이상이면 이유 줄 "3주 만이에요"(why.ts, 점수 변경 없음). 완료 기준: 단위 테스트
 - [x] T12.10 (12/14 완료, f = min(1, ln(1+saves+2·regulars)/ln 31), MAX 0.10, 플래그 꺼짐이면 옛 ALGO_VERSION 보고, 켜짐 2026-12-14.1) C 사전값: 후기 3건 미만일 때만 저장, 단골로 0.5 + 상한 0.15 이하, 플래그 꺼짐이면 0, ALGO_VERSION 올림. 완료 기준: 단위 테스트 5종(spec 5장)
+- [x] T12.11 (12/14 완료, /me/settings 토글(crowdMap 또는 공지 시작 뒤), privacyDocument 판 전환, 날짜 상수 src/lib/legal-revision.ts(PR 합치는 날 채움), 오늘 탭 공지, 캡처 t12-11-impl) 나 탭 "내 저장과 방문을 모두의 지도 숫자에서 빼기" 토글 + legal.ts 처리방침 문구(T12.1 답 반영). 완료 기준: lint:copy, RLS 본인만
 
 ---
 
