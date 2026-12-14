@@ -18,6 +18,8 @@ export type PlaceStats = Pick<
   | "closedToday"
   | "waiting"
   | "deal"
+  | "saves"
+  | "regulars"
 >;
 
 export const EMPTY_STATS: PlaceStats = {
@@ -27,6 +29,8 @@ export const EMPTY_STATS: PlaceStats = {
   closedToday: 0,
   waiting: null,
   deal: null,
+  saves: null,
+  regulars: null,
 };
 
 const EARTH_RADIUS_M = 6_371_000;

@@ -6,7 +6,7 @@ import type { Rng } from "./pick-one";
 import { samplePicks } from "./sample";
 import { scoreAll } from "./score";
 import type { RecoInput, RecoPick, RecoResult } from "./types";
-import { ALGO_VERSION } from "./version";
+import { algoVersion } from "./version";
 
 export function recommend(input: RecoInput, rng: Rng): RecoResult {
   const { candidates, settings, history, seen, now } = input;
@@ -23,7 +23,7 @@ export function recommend(input: RecoInput, rng: Rng): RecoResult {
     return { ...s, reason: r.text, reasonKinds: r.kinds };
   });
   return {
-    algoVersion: ALGO_VERSION,
+    algoVersion: algoVersion(settings.crowdPrior),
     picks,
     filtered,
     eligibleCount: kept.length,

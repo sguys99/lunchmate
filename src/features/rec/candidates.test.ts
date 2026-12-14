@@ -32,6 +32,8 @@ describe("카카오 음식점 → 후보", () => {
       closedToday: 0,
       waiting: null,
       deal: null,
+      saves: null,
+      regulars: null,
     });
   });
 

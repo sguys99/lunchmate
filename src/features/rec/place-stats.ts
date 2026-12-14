@@ -26,6 +26,11 @@ export type PlaceStatsRow = {
   wait_level: string | null;
   wait_reported_at: string | null;
   deal_count: number;
+  /** 저장, 단골 수(T12.10 C 사전값). 3명 미만이면 null. 옛 응답이면 없을 수 있다 */
+  saves?: number | null;
+  regulars?: number | null;
+  /** 이번 주 다녀간 사람 수(모두의 지도 순위 줄, T12.5). 3명 미만이면 null. 표시 전용 */
+  week_visitors?: number | null;
 };
 
 /** wait_reports.level → 엔진 단계 */
@@ -59,6 +64,8 @@ export function toPlaceStats(row: PlaceStatsRow): PlaceStats {
         ? { level, reportedAt }
         : null,
     deal: count(row.deal_count) > 0 ? { active: true } : null,
+    saves: row.saves ?? null,
+    regulars: row.regulars ?? null,
   };
 }
 

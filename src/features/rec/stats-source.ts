@@ -135,6 +135,9 @@ async function readStats(
       wait_level: r.wait_level ?? null,
       wait_reported_at: r.wait_reported_at ?? null,
       deal_count: r.deal_count ?? 0,
+      saves: r.saves ?? null,
+      regulars: r.regulars ?? null,
+      week_visitors: r.week_visitors ?? null,
     })),
   };
 }

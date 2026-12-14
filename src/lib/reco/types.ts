@@ -44,6 +44,9 @@ export type Candidate = {
    * 엔진이 이 필드를 받아도 무시한다는 것을 테스트로 묶어 둔다(T5.11).
    */
   deal?: { active: boolean } | null;
+  /** 저장한 사람 수, 단골 수(place_stats, T12.10). 3명 미만이면 null. 후기 3건 미만일 때 C 사전값에만 쓴다 */
+  saves?: number | null;
+  regulars?: number | null;
 };
 
 /** avoid_rules.kind (T4.4 마이그레이션): food 칩, allergy 칩, custom 직접 입력 */
@@ -61,6 +64,8 @@ export type RecoSettings = {
   craving: { categories: readonly CategorySlug[]; until: Date | null };
   /** 좋아하는 음식 (ONB-06, D-39). 만료 없음. 없으면 빈 목록으로 본다(비로그인 둘러보기) */
   liked?: readonly CategorySlug[];
+  /** 사회 신호 사전값(T12.10)을 쓸지. flags.crowdMap 값을 부르는 쪽이 넘긴다. 없으면 끔(점수, algoVersion 모두 그대로) */
+  crowdPrior?: boolean;
 };
 
 /** 피드백 값. "안 갔어요"는 부정 신호가 아니다(FB-05) */

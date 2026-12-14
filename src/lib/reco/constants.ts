@@ -81,6 +81,17 @@ export const MIN_REVIEWS_FOR_REPUTATION = 3;
 /** 👍 비율을 중립 쪽으로 당기는 가상 후기 수(후기 수 보정) */
 export const REPUTATION_PRIOR_COUNT = 3;
 
+/*
+ * 사회 신호 사전값 (T12.10, CROWD-07, D-49). 후기 3건 미만이라 C가 중립일 때만, flags.crowdMap 켜짐일 때만:
+ *   C0 = NEUTRAL + CROWD_PRIOR_MAX · f,  f = min(1, ln(1 + saves + CROWD_REGULAR_WEIGHT·regulars) / ln(1 + CROWD_SATURATION))
+ * saves, regulars는 3명 미만이면 null(k-익명)이라 0으로 본다. 첫 값(3)에서 f≈0.40, 합 30에서 1로 포화.
+ * 단골은 실제로 여러 날 다녀온 사람이라 한 탭 저장보다 강한 신호로 2배. week_visitors, 할인은 넣지 않는다.
+ * 켜고 2주 뒤 algo_version별 수락률로 다시 정한다(T12.13). 0.15를 넘기지 않는다.
+ */
+export const CROWD_PRIOR_MAX = 0.1;
+export const CROWD_REGULAR_WEIGHT = 2;
+export const CROWD_SATURATION = 30;
+
 /* 반복 R ------------------------------------------------------------ */
 
 /** 반복 창: 오늘을 포함한 최근 3일(KST 달력 날짜, 오늘과 1, 2일 전) */

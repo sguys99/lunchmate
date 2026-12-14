@@ -20,7 +20,7 @@ import type {
   RecoResult,
   ScoredCandidate,
 } from "@/lib/reco/types";
-import { ALGO_VERSION } from "@/lib/reco/version";
+import { algoVersion } from "@/lib/reco/version";
 
 export type Deck = {
   result: RecoResult;
@@ -98,7 +98,7 @@ export function refillDeck(
   }
   return {
     result: {
-      algoVersion: ALGO_VERSION,
+      algoVersion: algoVersion(settings.crowdPrior),
       picks,
       filtered,
       eligibleCount: kept.length,

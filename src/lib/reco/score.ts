@@ -15,6 +15,9 @@ import {
   CATEGORY_REPEAT_MAX,
   CATEGORY_REPEAT_STEP,
   CRAVING_BOOST,
+  CROWD_PRIOR_MAX,
+  CROWD_REGULAR_WEIGHT,
+  CROWD_SATURATION,
   ESTIMATE_BUDGET_CONFIDENCE,
   FEEDBACK_HALF_LIFE_DAYS,
   LIKED_CATEGORY_BOOST,
@@ -41,6 +44,18 @@ import type {
 } from "./types";
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+
+const nonNeg = (x: number | null | undefined) =>
+  x != null && Number.isFinite(x) && x > 0 ? x : 0;
+
+/** 사회 신호 포화 함수 f(T12.10, constants.ts 식). 0~1, null은 0 */
+export function crowdLevel(
+  saves: number | null | undefined,
+  regulars: number | null | undefined,
+): number {
+  const n = nonNeg(saves) + CROWD_REGULAR_WEIGHT * nonNeg(regulars);
+  return Math.min(1, Math.log1p(n) / Math.log1p(CROWD_SATURATION));
+}
 
 /** 피드백 무게: 반감기 지수 감쇠. 미래 시각은 0일로 본다 */
 function decay(at: Date, now: Date): number {
@@ -170,11 +185,13 @@ export function scoreCandidate(
       ? fit
       : NEUTRAL + (fit - NEUTRAL) * ESTIMATE_BUDGET_CONFIDENCE;
 
-  // C: 후기 3건 미만이면 중립, 이상이면 가상 후기로 중립 쪽에 당긴 👍 비율
+  // C: 후기 3건 미만이면 중립(crowdMap 켜짐이면 사회 신호 사전값, T12.10), 이상이면 가상 후기로 중립 쪽에 당긴 👍 비율
   const n = c.thumbs.up + c.thumbs.down;
   const C =
     n < MIN_REVIEWS_FOR_REPUTATION
-      ? NEUTRAL
+      ? settings.crowdPrior
+        ? NEUTRAL + CROWD_PRIOR_MAX * crowdLevel(c.saves, c.regulars)
+        : NEUTRAL
       : (c.thumbs.up + NEUTRAL * REPUTATION_PRIOR_COUNT) /
         (n + REPUTATION_PRIOR_COUNT);
 

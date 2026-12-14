@@ -7,4 +7,11 @@
 // 2026-11-04.1 (T9.18): 이번 끼니 "오늘 쉬어요" 제보 1명 W 감점, 2명 하드 필터.
 // 2026-11-13.1 (T9.19, D-44): 끼니 성격 하드 필터. 점심 술집, 치킨, 술집 이름, 간식 제외, 저녁 간식 제외, 카페 P 감점 삭제.
 // 2026-11-26.1 (D-46): 점심 고기 위주(육류,고기, 삼겹살, 갈비, 곱창, 양꼬치) 하드 필터. 닭요리, 탕, 이름에 식사 메뉴가 있으면 제외 안 함.
+// 2026-12-14.1 (T12.10, D-49): 후기 3건 미만 C에 사회 신호 사전값(저장, 단골). flags.crowdMap 켜짐일 때만 이 버전을 보고하고,
+//   꺼짐이면 점수가 그대로라 이전 버전(ALGO_VERSION)을 보고해 algo_version별 비교가 이어지게 한다.
 export const ALGO_VERSION = "2026-11-26.1";
+export const ALGO_VERSION_CROWD = "2026-12-14.1";
+
+/** 이번 추천에 실을 algo_version. crowdPrior는 RecoSettings.crowdPrior(flags.crowdMap) */
+export const algoVersion = (crowdPrior: boolean | undefined) =>
+  crowdPrior ? ALGO_VERSION_CROWD : ALGO_VERSION;

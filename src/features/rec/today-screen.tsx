@@ -158,6 +158,8 @@ export type TodayScreenProps = {
   placeMemo?: boolean;
   /** 여기로 갈게요 결정(REC-13, D-48, flags.decideButton). 서버가 판정해 넘긴다 */
   decide?: boolean;
+  /** 사회 신호 C 사전값(T12.10, flags.crowdMap). 서버가 판정해 넘긴다 */
+  crowd?: boolean;
 };
 
 /** 묶음 안 번호 순서. 묶음이 바뀌어 길이가 달라도 0..n-1의 순열이 되게 맞춘다 */
@@ -173,6 +175,7 @@ export function TodayScreen({
   onAddToPoll,
   placeMemo = false,
   decide = false,
+  crowd = false,
 }: TodayScreenProps) {
   const router = useRouter();
   const session = useTodaySession();
@@ -338,8 +341,9 @@ export function TodayScreen({
         until: data.craving.until ? new Date(data.craving.until) : null,
       },
       liked: data.liked.filter(isCategorySlug),
+      crowdPrior: crowd,
     }),
-    [meal, budgetKRW, walk, data.avoid, data.craving, data.liked],
+    [meal, budgetKRW, walk, data.avoid, data.craving, data.liked, crowd],
   );
   const sessionBlocked = session.blocked;
   const sessionDisliked = session.reroll.disliked;
