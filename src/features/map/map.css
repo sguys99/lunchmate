@@ -69,6 +69,25 @@ html[data-map-fold] [data-slot="bottom-tab-bar"]:focus-within {
   transition: max-width var(--lm-duration-base) var(--lm-ease-standard);
 }
 
+/* 모두의 지도 (T12.5, D-49 A): 떠 있는 층 전환은 시트 윗변을 같은 곡선으로 따른다.
+   층을 바꾸면 숫자 원이 0.85 → 1 크기로 올라온다(base 260 enter). 그 순간 움직이는 것은 마커 층 하나 */
+.lm-map-float {
+  transition: bottom var(--lm-duration-slow) var(--lm-ease-enter);
+}
+@keyframes lm-map-pop {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+.lm-map-pop {
+  animation: lm-map-pop var(--lm-duration-base) var(--lm-ease-enter) both;
+}
+
 @keyframes lm-map-rise {
   from {
     opacity: 0;
@@ -92,8 +111,12 @@ html[data-map-fold] [data-slot="bottom-tab-bar"]:focus-within {
   .lm-map-pill-name {
     transition: none !important;
   }
-  .lm-map-rise {
+  .lm-map-rise,
+  .lm-map-pop {
     animation: none !important;
+  }
+  .lm-map-float {
+    transition: none !important;
   }
 }
 [data-motion="reduce"] [data-slot="bottom-tab-bar"],
@@ -104,6 +127,10 @@ html[data-map-fold] [data-slot="bottom-tab-bar"]:focus-within {
 [data-motion="reduce"] .lm-map-pill-name {
   transition: none !important;
 }
-[data-motion="reduce"] .lm-map-rise {
+[data-motion="reduce"] .lm-map-float {
+  transition: none !important;
+}
+[data-motion="reduce"] .lm-map-rise,
+[data-motion="reduce"] .lm-map-pop {
   animation: none !important;
 }

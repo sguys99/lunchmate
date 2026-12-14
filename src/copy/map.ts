@@ -108,6 +108,54 @@ export const mapCopy = {
     back: "목록으로",
   },
 
+  /** 모두의 지도 (MAP-07~09, D-49 A, T12.5). 플래그 crowdMap이 켜질 때만 보인다 */
+  crowd: {
+    layer: {
+      label: "지도 보기",
+      all: "모두의 지도",
+      mine: "내 지도",
+      switched: {
+        all: "모두의 지도로 바꿨습니다. 많이 저장한 순서로 보여 드립니다.",
+        mine: "내 지도로 바꿨습니다.",
+      },
+    },
+    title: "이 근처에서 많이 저장한 곳",
+    sort: "저장 많은 순",
+    rank: (n: number) => `${n}위`,
+    numbers: {
+      saves: "저장",
+      regulars: "단골",
+      week: "이번 주",
+    },
+    /** 마커 읽기: "정담국밥, 1위, 저장 41, 단골 12, 이번 주 9, 도보 약 4분" (null은 빠짐) */
+    marker: (
+      name: string,
+      rank: number,
+      s: { saves: number | null; regulars: number | null; week: number | null },
+      walk: number,
+    ) =>
+      [
+        name,
+        `${rank}위`,
+        s.saves === null ? null : `저장 ${s.saves}`,
+        s.regulars === null ? null : `단골 ${s.regulars}`,
+        s.week === null ? null : `이번 주 ${s.week}`,
+        `도보 약 ${walk}분`,
+      ]
+        .filter(Boolean)
+        .join(", "),
+    cold: {
+      title: "아직 이 근처에 모인 숫자가 없습니다.",
+      body: "3명 이상이 저장하거나 다녀간 식당부터 여기에 보입니다. 마음에 드는 곳을 저장하면 이 지도도 채워집니다.",
+      action: "내 지도로 돌아가기",
+    },
+    error: {
+      title: "모두의 지도 숫자를 불러오지 못했습니다.",
+      body: "내 지도와 식당 정보는 그대로 볼 수 있습니다.",
+      back: "내 지도로 돌아가기",
+    },
+  },
+
   states: {
     loading: "지도와 주변 식당을 불러오는 중입니다",
     locating: "현위치를 찾는 중입니다",

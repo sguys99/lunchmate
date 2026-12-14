@@ -26,6 +26,13 @@ import type { PlaceDetailProps } from "@/features/place/detail/place-detail";
 import { useReducedMotion } from "@/features/rec/use-reduced-motion";
 import { naverPlaceSearchUrl } from "@/lib/naver/directions";
 import { cn } from "@/lib/utils";
+import {
+  CrowdColdBlock,
+  CrowdErrorBlock,
+  CrowdRanking,
+  LayerToggle,
+  SaveDot,
+} from "./crowd-parts";
 import { useDesktopMapTarget } from "./desktop-slot";
 import type { MapData } from "./load-map";
 import {
@@ -70,6 +77,8 @@ const DESKTOP_QUERY = "(min-width: 64rem)";
 /** 지도 위 칩 줄이 가리는 높이(위 12 + 칩 44 + 여유 8) */
 const TOP_INSET_PX = 64;
 const KEYS_HINT_ID = "lm-map-keys";
+/** 모바일 떠 있는 층 전환이 가리는 높이(아래 틈 12 + 전환 52 + 여유 8) */
+const TOGGLE_INSET_PX = 72;
 const TAB_BAR_SELECTOR = '[data-slot="bottom-tab-bar"]';
 
 function subscribeDesktop(onChange: () => void) {
@@ -212,6 +221,7 @@ export function MapScreen({
   providerKind,
   pollEntry = false,
   placeMemo = false,
+  crowdMap = false,
 }: {
   data: MapData;
   providerKind: MapProviderKind;
@@ -219,8 +229,10 @@ export function MapScreen({
   pollEntry?: boolean;
   /** 식당 메모 플래그(서버 판정, T10.15) */
   placeMemo?: boolean;
+  /** 모두의 지도 플래그(서버 판정, T12.5). 꺼지면 전환이 없고 화면은 지금과 같다(AC-CROWD-6) */
+  crowdMap?: boolean;
 }) {
-  const s = useMapScreen(data);
+  const s = useMapScreen(data, crowdMap);
   const flags: DetailFlags = { pollEntry, placeMemo };
   const router = useRouter();
   const login = useLoginPrompt();
@@ -312,7 +324,16 @@ export function MapScreen({
 
   /* ---------- 시트 머리와 본문 ---------- */
 
-  const header = <SheetHeader s={s} onToggleFilter={onToggleFilter} />;
+  const toggle = s.crowdMap ? (
+    <LayerToggle layer={s.layer} onChange={s.setLayer} />
+  ) : null;
+  const header = (
+    <SheetHeader
+      s={s}
+      onToggleFilter={onToggleFilter}
+      toggle={desktop ? toggle : null}
+    />
+  );
   const body = <SheetBody s={s} detailRef={detailRef} flags={flags} />;
 
   /* ---------- 지도 실패: 목록 보기 (T5.32) ---------- */
@@ -332,7 +353,12 @@ export function MapScreen({
             </div>
           ) : (
             <div className="flex flex-col gap-2">
-              <SheetHeader s={s} onToggleFilter={onToggleFilter} inline />
+              <SheetHeader
+                s={s}
+                onToggleFilter={onToggleFilter}
+                toggle={toggle}
+                inline
+              />
               {body}
             </div>
           )}
@@ -359,9 +385,14 @@ export function MapScreen({
     tabLift: tabBar.lift,
     safeBottom: tabBar.safeBottom,
   });
+  const cover = sheetCover(layout, s.snap, stageH);
+  // 모두의 지도 전환은 모바일에서 시트 윗변 위에 뜬다(D-49 A). 그만큼 지도 맞춤에서 비운다
   const inset = desktop
     ? { top: 72, bottom: 0 }
-    : { top: TOP_INSET_PX, bottom: sheetCover(layout, s.snap, stageH) };
+    : {
+        top: TOP_INSET_PX,
+        bottom: cover + (toggle ? TOGGLE_INSET_PX : 0),
+      };
   const layoutKey = desktop ? "desktop" : `${stageH}:${tabBar.lift}`;
 
   const canvas = (
@@ -372,6 +403,16 @@ export function MapScreen({
       reduced={reduced}
       providerKind={providerKind}
       desktop={desktop}
+      floating={
+        toggle && !desktop && s.snap !== "full" ? (
+          <div
+            className="lm-map-float pointer-events-auto absolute left-1/2 z-10 -translate-x-1/2"
+            style={{ bottom: cover + 12 }}
+          >
+            {toggle}
+          </div>
+        ) : null
+      }
     />
   );
 
@@ -481,12 +522,15 @@ function BackButton({ onClick }: { onClick: () => void }) {
 function SheetHeader({
   s,
   onToggleFilter,
+  toggle = null,
   inline = false,
 }: {
   s: MapScreenState;
   /** 목록 보기(T5.32)처럼 바깥이 여백을 이미 가진 곳 */
   inline?: boolean;
   onToggleFilter: (key: Parameters<MapScreenState["toggleFilter"]>[0]) => void;
+  /** 모두의 지도 전환(데스크톱 좌 칸, 목록 보기). 모바일은 지도 위에 뜬다 */
+  toggle?: ReactNode;
 }) {
   // 로그인이 닫힌 환경에서는 쓸 수 없는 즐겨찾기 칩을 숨긴다
   const loginOpen = useLoginOpen();
@@ -496,13 +540,37 @@ function SheetHeader({
   if (s.selected) {
     return (
       <div className={wrap}>
+        {toggle}
         <BackButton onClick={() => s.select(null)} />
+      </div>
+    );
+  }
+  if (s.layer === "all") {
+    // 콜드 스타트와 오류는 본문이 제목을 가진다
+    const titled =
+      s.loadingPlaces ||
+      s.crowdStatus === "loading" ||
+      (s.crowdStatus === "ready" && s.ranked.length > 0);
+    return (
+      <div className={wrap}>
+        {toggle}
+        {titled ? (
+          <div className="flex items-baseline justify-between gap-3 pt-1">
+            <h2 className="type-label">{copy.crowd.title}</h2>
+            {s.ranked.length > 0 ? (
+              <span className="type-caption text-muted-foreground">
+                {copy.crowd.sort}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     );
   }
   if (s.loadingPlaces) {
     return (
       <div className={wrap}>
+        {toggle}
         <HeaderSkeleton />
       </div>
     );
@@ -510,6 +578,7 @@ function SheetHeader({
   const emptyInRadius = s.places.length === 0;
   return (
     <div className={wrap}>
+      {toggle}
       <div className="flex items-baseline justify-between gap-3 pt-1">
         <h2 className="type-label">
           {s.filterCount > 0
@@ -548,6 +617,7 @@ function SheetHeader({
 /** 낮게 접힌 시트의 한 줄: 머리의 개수와 같은 말 */
 function LowLine({ s }: { s: MapScreenState }) {
   if (s.loadingPlaces) return <>{copy.states.loading}</>;
+  if (s.layer === "all") return <>{copy.crowd.title}</>;
   return (
     <>
       {s.filterCount > 0
@@ -576,6 +646,23 @@ function SheetBody({
     return (
       <div ref={detailRef} key={s.selected.id} className="lm-map-rise">
         <MapPlaceDetailBody {...detailProps(s, s.selected, flags)} />
+      </div>
+    );
+  }
+  if (s.layer === "all") {
+    const back = () => s.setLayer("mine");
+    let crowdBody: ReactNode;
+    if (s.crowdStatus === "loading") crowdBody = <ListLoading />;
+    else if (s.crowdStatus === "offline") crowdBody = <OfflineBlock />;
+    else if (s.crowdStatus === "error")
+      crowdBody = <CrowdErrorBlock onRetry={s.retryCrowd} onBack={back} />;
+    else if (s.ranked.length === 0)
+      crowdBody = <CrowdColdBlock onBack={back} />;
+    else crowdBody = <CrowdRanking rows={s.ranked} onSelect={s.openCrowd} />;
+    // 층을 바꾸면 본문이 8px 떠오른다(map.css lm-map-rise, 축소 모드면 즉시)
+    return (
+      <div key="crowd" className="lm-map-rise pb-8">
+        {crowdBody}
       </div>
     );
   }
@@ -613,6 +700,7 @@ function MapLayer({
   reduced,
   providerKind,
   desktop,
+  floating,
 }: {
   s: MapScreenState;
   inset: { top: number; bottom: number };
@@ -620,6 +708,8 @@ function MapLayer({
   reduced: boolean;
   providerKind: MapProviderKind;
   desktop: boolean;
+  /** 지도 위 아래쪽에 뜨는 것(모두의 지도 전환) */
+  floating: ReactNode;
 }) {
   const base = s.base;
   const circles: CanvasCircle[] = [];
@@ -646,8 +736,25 @@ function MapLayer({
       zIndex: 1,
       node: <BaseMarker kind={base.kind} />,
     });
+  // 모두의 지도: 숫자 원만(D-49 A). 기준을 넘는 곳이 0곳이거나 숫자를 못 받았으면 식당 마커를 그리지 않는다(AC-MAP-2)
+  if (s.layer === "all" && s.crowdStatus === "ready")
+    for (const p of s.crowdMarkers) {
+      const selected = p.id === s.selected?.id;
+      markers.push({
+        id: `crowd:${p.id}`,
+        position: p.position,
+        zIndex: selected ? 100 : 10,
+        node: (
+          <SaveDot
+            place={p}
+            selected={selected}
+            onSelect={() => s.openCrowd(p)}
+          />
+        ),
+      });
+    }
   const byId = new Map(s.filtered.map((p) => [p.id, p]));
-  for (const g of s.groups) {
+  for (const g of s.layer === "all" ? [] : s.groups) {
     if (g.kind === "single") {
       const p = byId.get(g.id);
       if (!p) continue;
@@ -741,6 +848,7 @@ function MapLayer({
           </div>
         ) : null}
       </div>
+      {floating}
     </MapCanvas>
   );
 }

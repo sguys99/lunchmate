@@ -38,7 +38,7 @@ const copy = mapLabCopy;
 const SNAPS = ["half", "full"] as const;
 const HEIGHTS = { half: 0.48, full: 1 };
 
-export function WalkPill({
+function WalkPill({
   place,
   selected,
   onSelect,
@@ -115,13 +115,7 @@ export function WalkPill({
   );
 }
 
-export function ClusterPill({
-  count,
-  onOpen,
-}: {
-  count: number;
-  onOpen: () => void;
-}) {
+function ClusterPill({ count, onOpen }: { count: number; onOpen: () => void }) {
   return (
     <button
       type="button"

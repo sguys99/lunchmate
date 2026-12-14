@@ -32,6 +32,7 @@ async function MapTab({
         providerKind={lab ? "lab" : "naver"}
         pollEntry={pollEntry}
         placeMemo={isEnabled("userPlaceMemo")}
+        crowdMap={isEnabled("crowdMap")}
       />
       {/* 상세 "투표에 추가"(T7.12). 진입점 플래그가 켜질 때만 둔다(T7.35) */}
       {pollEntry ? <PollCreateHostSlot /> : null}

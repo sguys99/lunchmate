@@ -30,12 +30,15 @@ import { statsLookup } from "@/features/rec/place-stats";
 import { placeStatsQuery } from "@/features/rec/stats-query";
 import { useTodaySession } from "@/features/rec/today-store";
 import { searchRadiusFromWalkMinutes } from "@/lib/format";
+import { track } from "@/lib/analytics";
 import { restaurantsInRadiusQuery } from "@/lib/kakao/queries";
 import { DEFAULT_MAP_CENTER } from "@/lib/map/constants";
 import type { Bounds, LatLng } from "@/lib/map/types";
 import { useOnlineStatus } from "@/lib/network";
 import { getMeal, type Meal } from "@/lib/time";
 import { boundsOf, groupMarkers } from "./cluster";
+import { crowdLookup, rankCrowd, visibleCrowd, type CrowdPlace } from "./crowd";
+import type { MapLayer } from "./crowd-parts";
 import { circleBounds, fitRadiusM } from "./fit";
 import {
   EMPTY_FILTERS,
@@ -68,7 +71,7 @@ const INSEPARABLE_M = 30;
 const keyOf = (p: LatLng | null) =>
   p ? `${p.lat.toFixed(6)},${p.lng.toFixed(6)}` : "none";
 
-export function useMapScreen(data: MapData) {
+export function useMapScreen(data: MapData, crowdMap = false) {
   const online = useOnlineStatus();
   const client = useQueryClient();
   const choice = useTodaySession((s) => s.choice);
@@ -245,10 +248,30 @@ export function useMapScreen(data: MapData) {
     setCategoryOpen(false);
   }
 
+  /* ---------- 모두의 지도 (MAP-07~09, T12.5). 플래그가 꺼지면 늘 내 지도라 아래 값은 지금과 같다 ---------- */
+
+  const [layerState, setLayerState] = useState<MapLayer>("mine");
+  const layer: MapLayer = crowdMap ? layerState : "mine";
+  const crowd = layer === "all";
+  // 모두의 지도는 필터 칩이 없어 걷는 거리 안 전부(기피, 다시 안 갈 곳은 이미 뺐다)에서 순위를 매긴다
+  const ranked = useMemo(
+    () => (crowd && places ? rankCrowd(places, crowdLookup(statsRows)) : []),
+    [crowd, places, statsRows],
+  );
+  const crowdStatus: "loading" | "error" | "offline" | "ready" =
+    !crowd || !places || places.length === 0 || statsRows
+      ? "ready"
+      : statsQuery.isError
+        ? "error"
+        : online
+          ? "loading"
+          : "offline";
+
   /* ---------- 고른 식당과 시트 (MAP-04) ---------- */
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selected = filtered.find((p) => p.id === selectedId) ?? null;
+  const pool = crowd ? (places ?? []) : filtered;
+  const selected = pool.find((p) => p.id === selectedId) ?? null;
   const [snap, setSnap] = useState<SheetSnap>("half");
   /** 시트 단계 바꾸기(지도 만지면 접힘, 2026-10-31). 데스크톱은 화면이 부르지 않는다 */
   function sheetEvent(event: SheetEvent) {
@@ -258,8 +281,23 @@ export function useMapScreen(data: MapData) {
   function select(id: string | null) {
     setSelectedId(id);
     if (id) setSnap((s) => nextSnap(s, "select", false));
-    const p = id ? filtered.find((x) => x.id === id) : null;
+    const p = id ? pool.find((x) => x.id === id) : null;
     if (p) setAnnounce(copy.selected(p.name));
+  }
+
+  function setLayer(next: MapLayer) {
+    if (next === layer) return;
+    setLayerState(next);
+    setSelectedId(null);
+    setAnnounce(copy.crowd.layer.switched[next]);
+    track({ name: "crowd_layer_toggled", properties: { to: next } });
+  }
+  function openCrowd(p: CrowdPlace) {
+    select(p.id);
+    track({
+      name: "crowd_place_opened",
+      properties: { place_id: p.id, rank: p.rank },
+    });
   }
 
   /* ---------- 지도 SDK (T5.26, T5.32) ---------- */
@@ -344,6 +382,10 @@ export function useMapScreen(data: MapData) {
   const groups = useMemo(
     () => groupMarkers(filtered, view, keep),
     [filtered, view, keep],
+  );
+  const crowdMarkers = useMemo(
+    () => visibleCrowd(ranked, view, keep),
+    [ranked, view, keep],
   );
   const [clusterFit, setClusterFit] = useState<{
     key: string;
@@ -449,6 +491,14 @@ export function useMapScreen(data: MapData) {
     groups,
     openCluster,
     fit,
+    crowdMap,
+    layer,
+    setLayer,
+    ranked,
+    crowdStatus,
+    crowdMarkers,
+    openCrowd,
+    retryCrowd: () => void statsQuery.refetch(),
   };
 }
 
