@@ -4,9 +4,9 @@
 // 홈 번들에 들어가는 파일이라 처리방침 본문(src/copy/legal.ts)과 따로 둔다.
 
 /** 공지 시작일(= 12단계 main 병합일) */
-export const PRIVACY_NOTICE_FROM: string | null = null;
+export const PRIVACY_NOTICE_FROM: string | null = "2026-12-15";
 /** 새 처리방침 시행일(= 공지 시작 + 7일) */
-export const PRIVACY_EFFECTIVE: string | null = null;
+export const PRIVACY_EFFECTIVE: string | null = "2026-12-22";
 
 /** current: 지금 판만, notice: 지금 판 + 변경 예정(오늘 탭 한 줄 공지, 플래그와 무관), revised: 새 판 */
 export type PrivacyPhase = "current" | "notice" | "revised";
