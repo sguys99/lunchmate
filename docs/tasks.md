@@ -85,9 +85,8 @@ T10.12 진행해줘. 시작 전에 관련 PRD ID와 AC를 요약하고,
 
 ### 11단계. 결정 버튼과 근처 식당 목록 (D-48)
 
-> 스키마 변경 없음(visits 재사용). 기능 플래그 `decideButton`(NEXT_PUBLIC_DECIDE, 기본 꺼짐) 하나로 11단계 화면을 모두 숨긴 채 푸시합니다.
+> 스키마 변경 없음(visits 재사용). 기능 플래그 `decideButton`(NEXT_PUBLIC_DECIDE)은 2026-12-16 프로덕션에서 켰습니다. 끄려면 Vercel Production에서 이 값을 지우고 다시 배포합니다.
 
-- [ ] T11.7 플래그 켜기: Vercel Production에 NEXT_PUBLIC_DECIDE=true 추가 뒤 재배포(12/16 이벤트 3개 e2e 검증, 390, 1280, 라이트, 다크 확인은 끝남)
 - [ ] T11.9 (PLACE-04, REC-13) 식당 상세와 지도 시트에도 "여기로 갈게요"(방문 출처와 이벤트 source detail, map). D-48 채택분인데 구현에서 빠짐. ⛔ 버튼 자리 시안부터
 
 ---
