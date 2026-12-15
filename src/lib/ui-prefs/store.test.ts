@@ -2,7 +2,7 @@
 // 화면 설정 저장소 (T4.25, SET-04): 이 기기 localStorage에 persist 형식으로 저장하고, 다시 읽을 때 값을 정리한다.
 import { beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_UI_PREFS, UI_PREFS_STORAGE_KEY } from "./prefs";
-import { pickUiPrefs, useUiPrefs } from "./store";
+import { pickUiPrefs, rehydrateUiPrefs, useUiPrefs } from "./store";
 
 function stored() {
   const raw = localStorage.getItem(UI_PREFS_STORAGE_KEY);
@@ -31,7 +31,7 @@ describe("useUiPrefs", () => {
     });
   });
 
-  it("rehydrate는 저장 값을 읽고 hydrated를 켠다", async () => {
+  it("rehydrate는 저장 값을 읽고 hydrated를 켠다", () => {
     localStorage.setItem(
       UI_PREFS_STORAGE_KEY,
       JSON.stringify({
@@ -39,7 +39,7 @@ describe("useUiPrefs", () => {
         version: 1,
       }),
     );
-    await useUiPrefs.persist.rehydrate();
+    rehydrateUiPrefs();
     const s = useUiPrefs.getState();
     expect(pickUiPrefs(s)).toEqual({
       theme: "light",
@@ -49,7 +49,7 @@ describe("useUiPrefs", () => {
     expect(s.hydrated).toBe(true);
   });
 
-  it("손댄 값은 알려진 값만 받고 나머지는 기본값", async () => {
+  it("손댄 값은 알려진 값만 받고 나머지는 기본값", () => {
     localStorage.setItem(
       UI_PREFS_STORAGE_KEY,
       JSON.stringify({
@@ -57,13 +57,20 @@ describe("useUiPrefs", () => {
         version: 1,
       }),
     );
-    await useUiPrefs.persist.rehydrate();
+    rehydrateUiPrefs();
     expect(pickUiPrefs(useUiPrefs.getState())).toEqual(DEFAULT_UI_PREFS);
     expect("extra" in useUiPrefs.getState()).toBe(false);
   });
 
-  it("저장 값이 없어도 hydrated가 켜진다", async () => {
-    await useUiPrefs.persist.rehydrate();
+  it("저장 값이 없어도 hydrated가 켜진다", () => {
+    rehydrateUiPrefs();
+    expect(useUiPrefs.getState().hydrated).toBe(true);
+  });
+
+  it("깨진 값이 저장돼 있어도 기본값으로 켜진다", () => {
+    localStorage.setItem(UI_PREFS_STORAGE_KEY, "{");
+    rehydrateUiPrefs();
+    expect(pickUiPrefs(useUiPrefs.getState())).toEqual(DEFAULT_UI_PREFS);
     expect(useUiPrefs.getState().hydrated).toBe(true);
   });
 });

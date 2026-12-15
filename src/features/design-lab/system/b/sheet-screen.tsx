@@ -11,6 +11,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { quietStoneScreenCopy as copy } from "@/copy/design-lab-quiet-stone";
 import { placeDetailCopy, pollPreviewCopy } from "@/copy/design-lab-preview";
 import { homeCopy } from "@/copy/home";
+import { homeStatesCopy } from "@/copy/home-states";
 import { SheetSkeleton, SkeletonLine } from "@/components/states";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -86,7 +87,7 @@ export function SheetScreenB({ state, tokens }: DesignScreenProps) {
                     "bg-card",
                   )}
                 >
-                  {name ? copy.sheet.open(name) : homeCopy.states.error.action}
+                  {name ? copy.sheet.open(name) : homeStatesCopy.error.action}
                 </button>
               )}
             </MapPlaceholder>

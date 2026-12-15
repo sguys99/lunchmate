@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { rest } from "../src/lib/supabase/rls/harness";
 import { mockRecommendSdks } from "./helpers/kakao-places-fake";
+import { capturePostHog } from "./helpers/posthog-events";
 import { loadDbE2eEnv, readOwn, signInContext } from "./helpers/session";
 
 const env = loadDbE2eEnv();
@@ -15,7 +16,12 @@ const OFFICE = { lat: 37.5665, lng: 126.978 };
 const SHOTS = process.env.DECIDE_SHOTS === "1";
 const DARK = process.env.DECIDE_DARK === "1";
 const SHOT_DIR = join(process.cwd(), "docs/design/shots/t11-3-impl");
-test.use({ colorScheme: DARK ? "dark" : "light" });
+test.use({
+  colorScheme: DARK ? "dark" : "light",
+  // posthog-js는 HeadlessChrome 사용자 에이전트를 봇으로 보고 이벤트를 버린다(helpers/posthog-events.ts)
+  userAgent:
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+});
 
 async function shot(page: Page, name: string) {
   if (!SHOTS) return;
@@ -82,6 +88,7 @@ test.describe("여기로 갈게요 (T11.3, AC-REC-6)", () => {
     baseURL,
   }) => {
     test.setTimeout(90_000);
+    const events = await capturePostHog(context);
     const s = await setup(
       page,
       context,
@@ -95,6 +102,8 @@ test.describe("여기로 갈게요 (T11.3, AC-REC-6)", () => {
       await expect(page.locator('[data-slot="loading-region"]')).toHaveCount(0);
       const heroName = (await deck.locator("article h2").innerText()).trim();
       const heroPick = deck.locator("article button[aria-pressed]");
+      // 원은 늦게 받는 조각이라 잠깐 기다린 뒤에만 플래그 꺼짐으로 본다
+      await heroPick.waitFor({ timeout: 10_000 }).catch(() => {});
       if ((await heroPick.count()) === 0)
         test.skip(true, "NEXT_PUBLIC_DECIDE=true 서버가 아닙니다");
       await expect(page.getByText("원을 눌러 갈 곳을 정해요")).toBeVisible();
@@ -153,6 +162,26 @@ test.describe("여기로 갈게요 (T11.3, AC-REC-6)", () => {
             ).length,
         )
         .toBe(0);
+
+      // 4. 분석 이벤트(PRD 10.2): 정하기 2번, 바꾸기와 취소 1번씩. 이름과 좌표는 없다
+      const sent = (name: string) =>
+        events.filter((e) => e.event === name).map((e) => e.properties);
+      await expect
+        .poll(() => sent("place_decision_cancelled").map((p) => p.source), {
+          timeout: 15_000,
+        })
+        .toEqual(["switch", "cancel"]);
+      const decided = sent("place_decided");
+      expect(decided.map((p) => [p.source, p.rank])).toEqual([
+        ["rec", 1],
+        ["alt", 2],
+      ]);
+      for (const p of decided) {
+        expect(p.place_id).toMatch(/^\d+$/);
+        expect(["lunch", "dinner"]).toContain(p.meal);
+        expect(p.algo_version).toBeTruthy();
+      }
+      expect(JSON.stringify(decided)).not.toContain(heroName);
     } finally {
       await s.cleanup();
     }
@@ -164,6 +193,7 @@ test.describe("여기로 갈게요 (T11.3, AC-REC-6)", () => {
     baseURL,
   }) => {
     test.setTimeout(90_000);
+    const events = await capturePostHog(context);
     const s = await setup(
       page,
       context,
@@ -175,6 +205,7 @@ test.describe("여기로 갈게요 (T11.3, AC-REC-6)", () => {
       const deck = page.locator(".lm-today-deck");
       await expect(deck.locator("article h2")).toBeVisible({ timeout: 20_000 });
       const link = page.getByRole("button", { name: /^근처 \d+곳 보기$/ });
+      await link.waitFor({ timeout: 10_000 }).catch(() => {});
       if ((await link.count()) === 0)
         test.skip(true, "NEXT_PUBLIC_DECIDE=true 서버가 아닙니다");
       await link.click();
@@ -223,6 +254,18 @@ test.describe("여기로 갈게요 (T11.3, AC-REC-6)", () => {
       const pressed = deck.locator('button[aria-pressed="true"]');
       await expect(strip.or(pressed).first()).toBeVisible();
       await shot(page, "home-after-list");
+
+      const sent = (name: string) =>
+        events.filter((e) => e.event === name).map((e) => e.properties);
+      await expect
+        .poll(() => sent("place_decided").map((p) => p.source), {
+          timeout: 15_000,
+        })
+        .toEqual(["list"]);
+      const opened = sent("nearby_list_opened");
+      expect(opened).toHaveLength(1);
+      expect(opened[0]!.total).toBeGreaterThan(0);
+      expect(opened[0]!.visited_count).toBe(0);
     } finally {
       await s.cleanup();
     }

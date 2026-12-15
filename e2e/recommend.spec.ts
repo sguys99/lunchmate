@@ -156,6 +156,26 @@ test.describe("비로그인 둘러보기: 추천 → 길찾기", () => {
     }
   });
 
+  test("기준 위치 목록: 열면 고른 항목에 포커스, Esc와 바깥 누르기로 닫힌다", async ({
+    page,
+  }) => {
+    await page.goto("/today");
+    await expectThreeCards(page);
+    const chip = page.getByRole("button", { name: /^기준 위치 현위치/ });
+    const list = page.getByRole("list", { name: "기준 위치 고르기" });
+    await chip.click();
+    await expect(list.getByRole("button", { name: "현위치" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(list).toHaveCount(0);
+    await expect(chip).toBeFocused();
+
+    await chip.click();
+    await expect(list).toBeVisible();
+    // 목록이 덮지 않는 아래쪽 글자를 누른다
+    await page.getByRole("heading", { name: "또는 이 두 곳" }).click();
+    await expect(list).toHaveCount(0);
+  });
+
   test("AC-REC-2: 다시 뽑기 5번 연속, 같은 식당이 다시 나오지 않는다", async ({
     page,
   }) => {

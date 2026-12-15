@@ -81,7 +81,6 @@ import {
   TodayPicksSkeleton,
 } from "./today-cards";
 import { noticeText, TodayHeader } from "./today-header";
-import { ShortNote } from "./today-states-light";
 import { homeStatsQuery, preloadPlaceStats } from "./stats-query";
 import { RELAXED_BUDGET_KRW, useTodaySession } from "./today-store";
 import { preloadDirections, useCardDirections } from "./use-card-directions";
@@ -110,6 +109,10 @@ const NeedLocationCard = lazy(() =>
 );
 const preloadStaleNote = () => import("./today-stale-note");
 const StaleNote = lazy(preloadStaleNote);
+/** 후보 1~2곳 안내(카드 아래 한 줄). 모자랄 때만 받는다 */
+const ShortNote = lazy(() =>
+  import("./today-states-light").then((m) => ({ default: m.ShortNote })),
+);
 const OfflineCard = lazy(() =>
   states().then((m) => ({ default: m.OfflineCard })),
 );
@@ -1064,12 +1067,14 @@ export function TodayScreen({
           ) : null}
 
           {shortage.kind === "short" ? (
-            <ShortNote
-              shortage={shortage}
-              onWiden={widen}
-              onRelaxBudget={relaxBudget}
-              className="mt-4"
-            />
+            <Suspense fallback={null}>
+              <ShortNote
+                shortage={shortage}
+                onWiden={widen}
+                onRelaxBudget={relaxBudget}
+                className="mt-4"
+              />
+            </Suspense>
           ) : null}
 
           {alts.length > 0 ? null : pollEntries(false)}

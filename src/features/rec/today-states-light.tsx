@@ -2,11 +2,11 @@
 // 오늘(홈) 후보 부족 한 줄 (T5.21, REC-09, PRD 12장 "필터 후 후보 3곳 미만"). 카드와 함께 첫 화면에 그려질 수 있어
 // 공통 상태 컴포넌트(today-states.tsx, 지연 로딩)와 따로 둔 가벼운 조각이다.
 import { focusRing, hitArea44 } from "@/components/ui/interaction";
-import { homeCopy } from "@/copy/home";
+import { homeStatesCopy } from "@/copy/home-states";
 import { cn } from "@/lib/utils";
 import type { Shortage } from "./deck";
 
-const copy = homeCopy.today;
+const copy = homeStatesCopy.shortage;
 
 export const secondaryText = cn(
   "inline-flex items-center gap-1.5 self-start rounded-sm type-label text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground active:text-foreground",
@@ -29,10 +29,10 @@ export function ShortNote({
   const { count, widenTo, overBudget } = shortage;
   const line =
     overBudget > 0
-      ? copy.shortage.overBudget(overBudget)
+      ? copy.overBudget(overBudget)
       : widenTo !== null
-        ? copy.shortage.widen(widenTo)
-        : copy.shortage.few(count);
+        ? copy.widen(widenTo)
+        : copy.few(count);
   return (
     <div
       className={cn(
@@ -43,7 +43,7 @@ export function ShortNote({
       <p className="type-body-sm break-keep text-muted-foreground">{line}</p>
       {overBudget > 0 ? (
         <button type="button" onClick={onRelaxBudget} className={secondaryText}>
-          {copy.shortage.relaxBudget}
+          {copy.relaxBudget}
         </button>
       ) : widenTo !== null ? (
         <button
@@ -51,7 +51,7 @@ export function ShortNote({
           onClick={() => onWiden(widenTo)}
           className={secondaryText}
         >
-          {copy.shortage.widenAction(widenTo)}
+          {copy.widenAction(widenTo)}
         </button>
       ) : null}
     </div>

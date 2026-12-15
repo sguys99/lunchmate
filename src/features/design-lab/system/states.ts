@@ -2,6 +2,7 @@
 // 스켈레톤, 빈 상태, 오류, 오프라인의 시각 표현은 시안별 화면이 정한다.
 import { pollPreviewCopy } from "@/copy/design-lab-preview";
 import { homeCopy } from "@/copy/home";
+import { homeStatesCopy } from "@/copy/home-states";
 import {
   MOCK_DETAIL_PLACE,
   MOCK_HOME_EMPTY,
@@ -39,15 +40,15 @@ export function getHomeContent(state: DesignState): HomeContent {
       const { walkLimitMinutes, expandToMinutes } = MOCK_HOME_EMPTY;
       return {
         kind: "empty",
-        title: homeCopy.states.empty.title(walkLimitMinutes),
-        body: homeCopy.states.empty.body(expandToMinutes),
-        action: homeCopy.states.empty.action(expandToMinutes),
+        title: homeStatesCopy.empty.title(walkLimitMinutes),
+        body: homeStatesCopy.empty.body(expandToMinutes),
+        action: homeStatesCopy.empty.action(expandToMinutes),
       };
     }
     case "error":
-      return { kind: "error", ...homeCopy.states.error };
+      return { kind: "error", ...homeStatesCopy.error };
     case "offline":
-      return { kind: "offline", ...homeCopy.states.offline };
+      return { kind: "offline", ...homeStatesCopy.offline };
   }
 }
 
@@ -79,8 +80,8 @@ export function getSheetContent(state: DesignState): SheetContent {
         message: pollPreviewCopy.noVotes,
       };
     case "error":
-      return { kind: "error", ...homeCopy.states.error };
+      return { kind: "error", ...homeStatesCopy.error };
     case "offline":
-      return { kind: "offline", ...homeCopy.states.offline };
+      return { kind: "offline", ...homeStatesCopy.offline };
   }
 }

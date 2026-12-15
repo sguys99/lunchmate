@@ -8,7 +8,7 @@ import { useEffect, type ReactNode } from "react";
 import { setHapticsEnabled } from "@/lib/haptics";
 import { MotionPreferenceProvider } from "@/lib/motion/preference";
 import { applyUiPrefs, UI_PREFS_STORAGE_KEY } from "./prefs";
-import { pickUiPrefs, useUiPrefs } from "./store";
+import { pickUiPrefs, rehydrateUiPrefs, useUiPrefs } from "./store";
 
 export function UiPrefsProvider({ children }: { children: ReactNode }) {
   const reduceMotion = useUiPrefs((s) => s.reduceMotion);
@@ -20,9 +20,9 @@ export function UiPrefsProvider({ children }: { children: ReactNode }) {
       setHapticsEnabled(prefs.haptics);
     };
     const unsubscribe = useUiPrefs.subscribe(sync);
-    void useUiPrefs.persist.rehydrate();
+    rehydrateUiPrefs();
     const onStorage = (e: StorageEvent) => {
-      if (e.key === UI_PREFS_STORAGE_KEY) void useUiPrefs.persist.rehydrate();
+      if (e.key === UI_PREFS_STORAGE_KEY) rehydrateUiPrefs();
     };
     window.addEventListener("storage", onStorage);
     return () => {

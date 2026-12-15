@@ -28,7 +28,7 @@ import { buttonClass } from "@/components/ui/button-classes";
 import { focusRing, hitArea44 } from "@/components/ui/interaction";
 import { Skeleton } from "@/components/ui/skeleton";
 import { homeCopy } from "@/copy/home";
-import { naverPlaceSearchUrl } from "@/lib/naver/directions";
+import { naverPlaceSearchUrl } from "@/lib/naver/place-link";
 import { cn } from "@/lib/utils";
 import {
   ArtCircle,

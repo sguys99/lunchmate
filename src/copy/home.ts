@@ -3,8 +3,6 @@
 // design-lab 비교 화면(T1.11~T1.13)과 3단계 홈 시안이 함께 쓴다.
 // 하단 탭, 다시 시도, 이전/다음 같은 공통 라벨은 common.ts에 있다.
 import { badgeCopy } from "./badges";
-import { commonCopy } from "./common";
-import { withRo } from "@/lib/format/josa";
 
 const actions = {
   directions: "길찾기",
@@ -20,29 +18,11 @@ export const homeCopy = {
   waitingReport: badgeCopy.waitingReport,
   thumbsUpEmpty: "후기 모으는 중",
   /**
-   * 빈 상태, 오류, 오프라인 문구. title은 지금 상태를 말하는 짧은 습니다체 문장(마침표 없음),
-   * body는 다음에 일어날 일이나 할 일만 말한다(title을 되풀이하지 않는다). 제안은 해요체.
+   * 빈 상태, 오류, 오프라인, 위치 없음, 후보 부족 문구는 home-states.ts(늦게 받는 화면만 쓴다, 홈 JS 예산).
    */
   states: {
     loading: {
       label: "추천을 불러오는 중입니다",
-    },
-    empty: {
-      title: (walkMinutes: number) =>
-        `도보 ${walkMinutes}분 안에 조건에 맞는 식당이 없습니다`,
-      body: (expandTo: number) => `${expandTo}분까지 넓혀볼까요?`,
-      action: (expandTo: number) => `${expandTo}분까지 넓히기`,
-    },
-    error: {
-      title: "식당 정보를 불러오지 못했습니다",
-      // 재시도 1회가 끝난 뒤 보이는 화면이라 자동 재시도를 약속하지 않는다 (PRD 12장, copy-guide 4.3절)
-      body: "잠시 후 다시 시도해 주세요.",
-      action: commonCopy.actions.retry,
-    },
-    offline: {
-      title: "인터넷에 연결되어 있지 않습니다",
-      body: "연결되면 추천을 자동으로 다시 불러옵니다.",
-      action: commonCopy.actions.retry,
     },
   },
 
@@ -90,21 +70,6 @@ export const homeCopy = {
       guestNote: "둘러보기 중에는 설정이 저장되지 않습니다.",
     },
 
-    /** 위치를 하나도 쓸 수 없을 때 (PRD 12장 사무실 미설정 + 권한 거부) */
-    needLocation: {
-      title: "위치를 알 수 없어 추천하지 못했습니다",
-      denied:
-        "위치 권한을 허용하면 현위치로 추천합니다. 회사 위치를 저장해 둘까요?",
-      unavailable:
-        "현위치를 확인하지 못했습니다. 다시 찾거나 회사 위치를 저장해 주세요.",
-      /** 로그인이 닫힌 환경(flags.auth 꺼짐): 회사 위치를 저장할 수 없어 저장 제안을 뺀다 */
-      deniedBrowse:
-        "위치 권한을 허용하면 현위치로 추천합니다. 브라우저 설정에서 위치를 허용해 주세요.",
-      unavailableBrowse:
-        "현위치를 확인하지 못했습니다. 잠시 후 다시 찾아 주세요.",
-      retry: "현위치 다시 찾기",
-    },
-
     actions: {
       ...actions,
       justPick: "그냥 골라줘",
@@ -138,25 +103,10 @@ export const homeCopy = {
     /** 다시 뽑기를 거듭해 이번 세션 후보를 다 본 뒤 (REC-05) */
     recycled: "모두 한 번씩 보여 드렸습니다. 처음부터 다시 고릅니다.",
 
-    /** 후보 부족 (REC-09, PRD 12장) */
+    /** 후보 부족에서 조건을 바꾼 뒤 낭독 (REC-09). 보이는 문구는 home-states.ts */
     shortage: {
-      few: (count: number) => `조건에 맞는 곳이 ${count}곳뿐입니다.`,
-      overBudget: (count: number) =>
-        `예산 조건을 풀면 ${count}곳이 더 있습니다.`,
-      relaxBudget: "예산 조건 풀기",
-      widen: (to: number) => `도보 ${to}분까지 넓혀볼까요?`,
-      widenAction: (to: number) => `${to}분까지 넓히기`,
-      /** 가장 넓은 도보 거리에서도 0곳일 때 */
-      maxedBody: "못 먹는 음식이나 예산 조건을 바꿔볼까요?",
-      editSettings: "조건 바꾸기",
       widened: (to: number) => `도보 ${to}분까지 넓혀 다시 추천했습니다.`,
       budgetRelaxed: "예산 조건을 풀고 다시 추천했습니다.",
-    },
-
-    /** 카카오 오류, 한도 초과 (T5.24, PRD 12장) */
-    error: {
-      naverLink: "네이버 지도에서 주변 식당 보기",
-      naverQuery: "음식점",
     },
 
     /** "그냥 골라줘" R1 연출과 결과 카드 (REC-12, G3 D-05) */
@@ -189,9 +139,6 @@ export const homeCopy = {
 
     /** 여기로 갈게요 결정 (REC-13, D-48 B 고르기 표시). 늦게 보이는 문구는 copy/decide.ts */
     decide: {
-      goTo: (name: string) => `${withRo(name)} 갈게요`,
-      cancelOf: (name: string) => `${name} 결정 취소`,
-      decided: (meal: string) => `오늘 ${meal}으로 정했습니다`,
       /** 아직 한 번도 정하지 않은 사람에게 대안 제목 자리에서 원의 뜻을 알려 준다 */
       hint: "원을 눌러 갈 곳을 정해요",
       cancelled: "결정을 취소했습니다.",

@@ -5,10 +5,8 @@
 // 터치 영역 44, 보이는 원 28. 보이는 글자가 없어 이름("○○로 갈게요")과 title로 설명하고, 처음에는 대안 제목 자리 안내 한 줄로 뜻을 알린다.
 import { Check } from "lucide-react";
 import { focusRing } from "@/components/ui/interaction";
-import { homeCopy } from "@/copy/home";
+import { decideCopy as copy } from "@/copy/decide";
 import { cn } from "@/lib/utils";
-
-const copy = homeCopy.today.decide;
 
 /** 큰 카드 아래 결정 줄(그 끼니로 정했을 때만) */
 export function DecidedLine({ meal }: { meal: string }) {

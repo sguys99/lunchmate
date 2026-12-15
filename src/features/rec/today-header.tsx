@@ -5,14 +5,15 @@
 // 기준 위치 칩을 누르면 바로 아래에 고르기 목록(사무실들 + 현위치)이 열린다. Base UI를 쓰지 않는 가벼운 목록이다
 // (홈 첫 로드 예산). Esc, 바깥 누르기로 닫고, 열리면 고른 항목에 포커스, 닫히면 칩으로 포커스를 돌려준다.
 // 올리브 면 버튼은 쓰지 않는다. 화면의 주 버튼은 하단 행동 줄의 "길찾기" 하나다(CLAUDE.md 6.3).
-import { Check, ChevronDown, Info, LocateFixed, MapPin } from "lucide-react";
-import Link from "next/link";
+import { ChevronDown, Info, LocateFixed, MapPin } from "lucide-react";
 import {
+  lazy,
+  Suspense,
+  useCallback,
   useEffect,
   useId,
   useRef,
   useState,
-  type KeyboardEvent,
   type ReactNode,
 } from "react";
 import { focusRing, hitArea44, pressMotion } from "@/components/ui/interaction";
@@ -27,6 +28,8 @@ import type {
 } from "./base-location";
 
 const copy = homeCopy.today;
+const loadList = () => import("./location-list");
+const LocationList = lazy(loadList);
 
 export function dateLine(now: Date): string {
   const { month, day, weekday } = getKstParts(now);
@@ -97,65 +100,25 @@ export function LocationChip({
   const [open, setOpen] = useState(false);
   const listId = useId();
   const chipRef = useRef<HTMLButtonElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
   const name = baseName(base);
   const locating = base.kind === "here" && base.state.status === "locating";
 
-  // 열리면 고른 항목으로 포커스
+  // 처음 누를 때 바로 열리게 미리 받아 둔다
   useEffect(() => {
-    if (!open) return;
-    const el =
-      listRef.current?.querySelector<HTMLElement>("[aria-current='true']") ??
-      listRef.current?.querySelector<HTMLElement>("button, a");
-    el?.focus();
-  }, [open]);
+    void loadList().catch(() => {});
+  }, []);
 
-  // 바깥을 누르면 닫는다
-  useEffect(() => {
-    if (!open) return;
-    function onPointerDown(e: PointerEvent) {
-      const t = e.target as Node;
-      if (listRef.current?.contains(t) || chipRef.current?.contains(t)) return;
-      setOpen(false);
-    }
-    window.addEventListener("pointerdown", onPointerDown);
-    return () => window.removeEventListener("pointerdown", onPointerDown);
-  }, [open]);
-
-  function close(refocus = true) {
+  const close = useCallback((refocus: boolean) => {
     setOpen(false);
     if (refocus) chipRef.current?.focus();
-  }
+  }, []);
 
   function choose(choice: BaseChoice) {
-    close();
+    close(true);
     onChoose(choice);
   }
 
-  function onKeyDown(e: KeyboardEvent<HTMLUListElement>) {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      close();
-      return;
-    }
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    e.preventDefault();
-    const items = Array.from(
-      listRef.current?.querySelectorAll<HTMLElement>("button, a") ?? [],
-    );
-    const i = items.indexOf(document.activeElement as HTMLElement);
-    const next =
-      e.key === "ArrowDown"
-        ? items[(i + 1) % items.length]
-        : items[(i - 1 + items.length) % items.length];
-    next?.focus();
-  }
-
   const isHere = base.kind === "here";
-  const itemClass = cn(
-    "flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 text-left type-label transition-colors duration-(--lm-duration-fast) ease-standard hover:bg-muted active:bg-muted",
-    focusRing,
-  );
 
   return (
     <div className="relative min-w-0">
@@ -199,99 +162,18 @@ export function LocationChip({
       </button>
 
       {open ? (
-        <ul
-          ref={listRef}
-          id={listId}
-          aria-label={copy.location.menuLabel}
-          onKeyDown={onKeyDown}
-          className="absolute top-full left-0 z-20 mt-2 flex w-64 max-w-[calc(100vw-3rem)] flex-col gap-0.5 rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg ease-enter motion-safe:animate-in motion-safe:fade-in-0 motion-safe:[animation-duration:var(--lm-duration-fast)] dark:border-input"
-        >
-          {offices.map((o) => {
-            const current = base.kind === "office" && base.office.id === o.id;
-            return (
-              <li key={o.id}>
-                <button
-                  type="button"
-                  aria-current={current || undefined}
-                  onClick={() => choose({ kind: "office", id: o.id })}
-                  className={itemClass}
-                >
-                  <MapPin
-                    aria-hidden
-                    className="size-4 shrink-0 text-muted-foreground"
-                    strokeWidth={1.5}
-                  />
-                  <span className="min-w-0 flex-1 truncate">{o.name}</span>
-                  {o.isDefault ? (
-                    <span className="type-caption text-muted-foreground">
-                      {copy.location.defaultMark}
-                    </span>
-                  ) : null}
-                  {current ? (
-                    <Check
-                      aria-hidden
-                      className="size-4 shrink-0 text-foreground"
-                      strokeWidth={1.75}
-                    />
-                  ) : null}
-                </button>
-              </li>
-            );
-          })}
-          <li>
-            <button
-              type="button"
-              aria-current={isHere || undefined}
-              onClick={() => choose({ kind: "here" })}
-              className={itemClass}
-            >
-              <LocateFixed
-                aria-hidden
-                className="size-4 shrink-0 text-muted-foreground"
-                strokeWidth={1.5}
-              />
-              <span className="min-w-0 flex-1 truncate">
-                {copy.location.options.here}
-              </span>
-              {isHere ? (
-                <Check
-                  aria-hidden
-                  className="size-4 shrink-0 text-foreground"
-                  strokeWidth={1.75}
-                />
-              ) : null}
-            </button>
-          </li>
-          {offices.length === 0 && (signedIn || onSaveOffice) ? (
-            <li className="mt-1 border-t border-border pt-1">
-              {signedIn ? (
-                <Link
-                  href="/me/offices/new"
-                  onClick={() => close(false)}
-                  className={cn(itemClass, "text-muted-foreground")}
-                >
-                  {copy.location.addOffice}
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    close(false);
-                    onSaveOffice?.();
-                  }}
-                  className={cn(itemClass, "text-muted-foreground")}
-                >
-                  {copy.location.saveOffice}
-                </button>
-              )}
-              {!signedIn ? (
-                <p className="px-3 pt-1 pb-2 type-caption break-keep text-muted-foreground">
-                  {copy.location.guestNote}
-                </p>
-              ) : null}
-            </li>
-          ) : null}
-        </ul>
+        <Suspense fallback={null}>
+          <LocationList
+            id={listId}
+            base={base}
+            offices={offices}
+            signedIn={signedIn}
+            onSaveOffice={onSaveOffice}
+            chipRef={chipRef}
+            onSelect={choose}
+            onClose={close}
+          />
+        </Suspense>
       ) : null}
     </div>
   );

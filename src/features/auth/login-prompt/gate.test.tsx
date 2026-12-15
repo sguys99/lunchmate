@@ -11,6 +11,7 @@ import {
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { homeCopy } from "@/copy/home";
+import { homeStatesCopy } from "@/copy/home-states";
 import { mapCopy } from "@/copy/map";
 import { soonCopy } from "@/copy/soon";
 import { EMPTY_FILTERS } from "@/features/map/filters";
@@ -72,7 +73,7 @@ describe("로그인 전용 행동 숨김", () => {
     render(
       <NeedLocationCard reason="denied" signedIn={false} onRetry={vi.fn()} />,
     );
-    const t = homeCopy.today.needLocation;
+    const t = homeStatesCopy.needLocation;
     expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(screen.getByRole("button", { name: t.retry })).toBeVisible();
     expect(screen.queryByText(homeCopy.today.location.saveOffice)).toBeNull();

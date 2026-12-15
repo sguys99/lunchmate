@@ -1,8 +1,8 @@
-// 화면 설정 저장소 (T4.25, SET-04, D-04). Zustand + persist(localStorage, 이 기기에만).
-// 서버 렌더와 첫 클라이언트 렌더가 같도록 skipHydration으로 시작하고, UiPrefsProvider가 마운트 뒤 rehydrate한다.
+// 화면 설정 저장소 (T4.25, SET-04, D-04). Zustand + localStorage(이 기기에만).
+// 저장 형식은 zustand persist와 같다. 설정 3개에 미들웨어(약 1KB)를 홈 첫 로드에 싣지 않으려고 직접 읽고 쓴다(T11.8).
+// 서버 렌더와 첫 클라이언트 렌더가 같도록 기본값으로 시작하고, UiPrefsProvider가 마운트 뒤 rehydrateUiPrefs를 부른다.
 // 첫 페인트의 화면 모드와 모션 속성은 그보다 먼저 init-script.ts가 같은 키에서 읽어 <html>에 단다.
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
 import {
   DEFAULT_UI_PREFS,
   sanitizeUiPrefs,
@@ -20,38 +20,41 @@ export type UiPrefsState = UiPrefs & {
   setHaptics: (value: boolean) => void;
 };
 
-export const useUiPrefs = create<UiPrefsState>()(
-  persist(
-    (set) => ({
-      ...DEFAULT_UI_PREFS,
-      hydrated: false,
-      setTheme: (theme) => set({ theme }),
-      setReduceMotion: (reduceMotion) => set({ reduceMotion }),
-      setHaptics: (haptics) => set({ haptics }),
-    }),
-    {
-      name: UI_PREFS_STORAGE_KEY,
-      version: UI_PREFS_VERSION,
-      // 저장소 접근이 막히면(사생활 보호 모드) zustand가 메모리로만 동작한다
-      storage: createJSONStorage(() => localStorage),
-      skipHydration: true,
-      partialize: (s): UiPrefs => ({
-        theme: s.theme,
-        reduceMotion: s.reduceMotion,
-        haptics: s.haptics,
+export const useUiPrefs = create<UiPrefsState>()(() => ({
+  ...DEFAULT_UI_PREFS,
+  hydrated: false,
+  setTheme: (theme) => save({ theme }),
+  setReduceMotion: (reduceMotion) => save({ reduceMotion }),
+  setHaptics: (haptics) => save({ haptics }),
+}));
+
+/** 값을 바꾸고 이 기기에 적는다. 저장소가 막히면(사생활 보호 모드) 메모리로만 동작한다 */
+function save(next: Partial<UiPrefs>): void {
+  useUiPrefs.setState(next);
+  try {
+    localStorage.setItem(
+      UI_PREFS_STORAGE_KEY,
+      JSON.stringify({
+        state: pickUiPrefs(useUiPrefs.getState()),
+        version: UI_PREFS_VERSION,
       }),
-      // 다른 버전이나 손댄 값이 와도 알려진 필드만 받는다
-      migrate: (persisted) => sanitizeUiPrefs(persisted),
-      merge: (persisted, current) => ({
-        ...current,
-        ...sanitizeUiPrefs(persisted),
-      }),
-      onRehydrateStorage: () => () => {
-        useUiPrefs.setState({ hydrated: true });
-      },
-    },
-  ),
-);
+    );
+  } catch {
+    // 저장하지 못해도 이번 화면에는 적용된다
+  }
+}
+
+/** 저장된 값을 읽는다. 다른 버전이나 손댄 값이 와도 알려진 필드만 받고, 읽지 못하면 기본값 */
+export function rehydrateUiPrefs(): void {
+  let state: unknown;
+  try {
+    const raw = localStorage.getItem(UI_PREFS_STORAGE_KEY);
+    state = raw ? (JSON.parse(raw) as { state?: unknown } | null)?.state : null;
+  } catch {
+    state = null;
+  }
+  useUiPrefs.setState({ ...sanitizeUiPrefs(state), hydrated: true });
+}
 
 /** 지금 설정 값만(함수 제외) */
 export function pickUiPrefs(s: UiPrefs): UiPrefs {

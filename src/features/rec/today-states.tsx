@@ -12,6 +12,7 @@ import {
 } from "@/components/states";
 import { focusRing, hitArea44 } from "@/components/ui/interaction";
 import { homeCopy } from "@/copy/home";
+import { homeStatesCopy } from "@/copy/home-states";
 import { CategoryIllustration } from "@/features/place/illustrations";
 import type { LatLng } from "@/lib/map/types";
 import { naverPlaceSearchUrl } from "@/lib/naver/directions";
@@ -19,7 +20,7 @@ import { cn } from "@/lib/utils";
 import type { Shortage } from "./deck";
 
 const copy = homeCopy.today;
-const states = homeCopy.states;
+const states = homeStatesCopy;
 
 /** 카카오 오류 때 "즐겨찾기에서 고르기"(T10.15, D-33 안건 4). 오류 카드를 그릴 때만 받는다 */
 const FavoriteMemos = lazy(() => import("@/features/memo/favorite-memos"));
@@ -68,8 +69,8 @@ export function EmptyDeck({
     widenTo !== null
       ? states.empty.body(widenTo)
       : overBudget > 0
-        ? copy.shortage.overBudget(overBudget)
-        : copy.shortage.maxedBody;
+        ? states.shortage.overBudget(overBudget)
+        : states.shortage.maxedBody;
   return (
     <StateCard>
       <EmptyState
@@ -85,12 +86,12 @@ export function EmptyDeck({
               }
             : overBudget > 0
               ? {
-                  label: copy.shortage.relaxBudget,
+                  label: states.shortage.relaxBudget,
                   onClick: onRelaxBudget,
                   variant: "primary",
                 }
               : signedIn
-                ? { label: copy.shortage.editSettings, href: "/me/avoid" }
+                ? { label: states.shortage.editSettings, href: "/me/avoid" }
                 : undefined
         }
       />
@@ -100,7 +101,7 @@ export function EmptyDeck({
           onClick={onRelaxBudget}
           className={cn(secondaryText, "mt-4")}
         >
-          {copy.shortage.relaxBudget}
+          {states.shortage.relaxBudget}
         </button>
       ) : null}
     </StateCard>
@@ -119,7 +120,7 @@ export function KakaoErrorCard({
   /** 카드 아래 메모 있는 즐겨찾기 3곳(T10.15, 로그인 + userPlaceMemo) */
   favoriteMemos?: boolean;
 }) {
-  const naverHref = naverPlaceSearchUrl(copy.error.naverQuery, center);
+  const naverHref = naverPlaceSearchUrl(states.naver.query, center);
   const card = (
     <StateCard>
       <ErrorState
@@ -133,7 +134,7 @@ export function KakaoErrorCard({
         rel="noopener noreferrer"
         className={cn(secondaryText, "mt-4")}
       >
-        {copy.error.naverLink}
+        {states.naver.link}
         <ExternalLink aria-hidden className="size-3.5" strokeWidth={1.5} />
       </a>
     </StateCard>
@@ -182,7 +183,7 @@ export function NeedLocationCard({
   onRetry: () => void;
   onSaveOffice?: () => void;
 }) {
-  const t = copy.needLocation;
+  const t = states.needLocation;
   const retryOnly = !signedIn && !onSaveOffice;
   return (
     <StateCard>
