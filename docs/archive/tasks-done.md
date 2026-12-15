@@ -536,6 +536,7 @@
 - [x] T12.10 (12/14 완료, f = min(1, ln(1+saves+2·regulars)/ln 31), MAX 0.10, 플래그 꺼짐이면 옛 ALGO_VERSION 보고, 켜짐 2026-12-14.1) C 사전값: 후기 3건 미만일 때만 저장, 단골로 0.5 + 상한 0.15 이하, 플래그 꺼짐이면 0, ALGO_VERSION 올림. 완료 기준: 단위 테스트 5종(spec 5장)
 - [x] T12.11 (12/14 완료, /me/settings 토글(crowdMap 또는 공지 시작 뒤), privacyDocument 판 전환, 날짜 상수 src/lib/legal-revision.ts(PR 합치는 날 채움), 오늘 탭 공지, 캡처 t12-11-impl) 나 탭 "내 저장과 방문을 모두의 지도 숫자에서 빼기" 토글 + legal.ts 처리방침 문구(T12.1 답 반영). 완료 기준: lint:copy, RLS 본인만
 - [x] T12.12 (12/14 완료, DoD 통과, 테스트 2360, AC-CROWD-3, 5 테스트 추가, 메타 줄 sr-only 쉼표, /today 202.7 → 202.8KB, 캡처 t12-12-check 45장, Vercel Preview(feat/map)만 NEXT_PUBLIC_CROWD=true, 미리보기 확인은 T12.15) 분석 이벤트, 390, 1280, 다크, lint:copy, bundle-log 기록, 플래그 켠 미리보기 확인. 완료 기준: DoD(rules.md 2.1)
+- [x] T12.14 (12/15 완료, PR #1 main 빨리 감기(74c1c5b), 공지 12/15, 시행 12/22, 프로덕션 /privacy#changes와 crowdMap false 확인) main PR 합치기 직전: `src/lib/legal-revision.ts` PRIVACY_NOTICE_FROM(합치는 날), PRIVACY_EFFECTIVE(+7일) 채우기, 합친 뒤 오늘 탭 공지 확인. 완료 기준: 프로덕션 /privacy#changes
 
 ---
 
