@@ -54,3 +54,6 @@ supabase/.branches/
 # DB 백업(T8.17)은 저장소 밖(~/lunchmate-backups)에 둔다. 실수로 안에 만들어도 올라가지 않게
 /backups/
 *.sql.gz
+
+# Claude Code 예약 작업 잠금(세션 실행 파일)
+.claude/scheduled_tasks.lock
