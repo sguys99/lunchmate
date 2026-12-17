@@ -53,7 +53,7 @@
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@number-flow/react": "^0.6.2",
-    "@sentry/nextjs": "^11.9.0",
+    "@sentry/nextjs": "^11.27.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.118.0",
     "@tanstack/react-query": "^5.105.0",
@@ -93,6 +93,7 @@
     "shadcn": "^4.23.0",
     "tailwindcss": "^4",
     "typescript": "^5",
+    "vite": "^8.4.4",
     "vitest": "^5.0.5",
     "yaml": "^2.9.1"
   }
