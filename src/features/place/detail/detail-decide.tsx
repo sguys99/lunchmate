@@ -40,7 +40,6 @@ export function useDetailDecision(a: {
   return {
     decided,
     busy: d.busy,
-    name: target.name,
     note: d.note,
     toggle: () =>
       void (decided
@@ -56,12 +55,12 @@ export function DecideFooterButton({
   decision: NonNullable<ReturnType<typeof useDetailDecision>>;
   disabled: boolean;
 }) {
-  const { decided, name } = decision;
+  const { decided } = decision;
+  // 이름은 보이는 글자 그대로(WCAG 2.5.3 Label in Name). 정한 상태는 aria-pressed가 알린다
   return (
     <button
       type="button"
       aria-pressed={decided}
-      aria-label={decided ? copy.cancelOf(name) : copy.goTo(name)}
       aria-disabled={disabled || decision.busy || undefined}
       onClick={decision.toggle}
       className={cn(

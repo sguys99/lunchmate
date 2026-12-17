@@ -219,7 +219,9 @@ test.describe("여기로 갈게요 (T11.3, AC-REC-6)", () => {
 
       await page.getByRole("button", { name: `${heroName} 상세` }).click();
       const dialog = page.getByRole("dialog");
-      const pick = dialog.getByRole("button", { name: /갈게요$/ });
+      const pick = dialog.getByRole("button", {
+        name: /^(여기로 갈게요|오늘 갈 곳)$/,
+      });
       await expect(pick).toHaveAttribute("aria-pressed", "false", {
         timeout: 15_000,
       });
@@ -227,16 +229,15 @@ test.describe("여기로 갈게요 (T11.3, AC-REC-6)", () => {
 
       // 1. 정하기: 후보 하나, 출처 detail
       await pick.click();
-      await expect(
-        dialog.getByRole("button", { name: /결정 취소$/ }),
-      ).toHaveAttribute("aria-pressed", "true");
+      await expect(pick).toHaveAttribute("aria-pressed", "true");
+      await expect(pick).toHaveText("오늘 갈 곳");
       await expect
         .poll(async () => (await candidates()).map((r) => r.source))
         .toEqual(["detail"]);
       await shot(page, "detail-decided");
 
       // 2. 취소
-      await dialog.getByRole("button", { name: /결정 취소$/ }).click();
+      await pick.click();
       await expect(pick).toHaveAttribute("aria-pressed", "false");
       await expect.poll(async () => (await candidates()).length).toBe(0);
 
