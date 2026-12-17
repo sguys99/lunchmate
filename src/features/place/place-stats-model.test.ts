@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromKstWallTime } from "@/lib/time";
+import { fromKstWallTime, kstDateKey } from "@/lib/time";
 import { waitLevelFromDb, waitLevelToDb } from "@/features/report/labels";
 import { toDailyLimits, toMyReview, toMyVisit } from "@/features/feedback/my-records";
 import {
@@ -154,7 +154,26 @@ describe("toPlaceDetailStats", () => {
     expect(d.deal).toEqual({ title: "정식 9천 원", daysAgo: 2, untilLabel: "11월 9일" });
     expect(d.myVisit).toEqual({ dateLabel: "10월 22일", rating: "up" });
   });
-  it("후기를 못 불러오면 null, 비로그인은 빈 목록", () => {
+  it("오늘 답 없는 후보는 내 방문 줄에서 빼고, 지난 후보는 남긴다(T11.9)", () => {
+    const visit = (visitedOn: string, status: "candidate" | "visited") => ({
+      visitedOn,
+      createdAt: `${visitedOn}T03:00:00Z`,
+      status,
+      review: null,
+    });
+    const today = kstDateKey(NOW);
+    expect(
+      toPlaceDetailStats({ stats, myVisits: [visit(today, "candidate")], now: NOW }).myVisit,
+    ).toBeNull();
+    expect(
+      toPlaceDetailStats({
+        stats,
+        myVisits: [visit("2026-10-22", "candidate"), visit(today, "candidate")],
+        now: NOW,
+      }).myVisit,
+    ).toEqual({ dateLabel: "10월 22일", rating: null });
+  });
+    it("후기를 못 불러오면 null, 비로그인은 빈 목록", () => {
     expect(toPlaceDetailStats({ stats, reviews: null, now: NOW }).reviews).toBeNull();
     expect(
       toPlaceDetailStats({

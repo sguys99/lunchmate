@@ -4,7 +4,7 @@
 //
 // 위계 (첫 높이): 카테고리 그림 + 이름 → 이유 한 줄 → 내 방문 한 줄 → 숫자 3칸(도보, 1인 + 예산 판정, 만족) → 배지(웨이팅, 할인)
 // 나머지는 한 줄 요약이 붙은 접힘 행: 가격, 만족도(기본 펼침), 태그, 후기, 지금, 정보.
-// 하단 고정 줄: 길찾기(포인트 컬러, 화면에 하나) + 즐겨찾기 + 더 보기(전화, 공유, 네이버 플레이스, 투표에 추가, 제보 3종).
+// 하단 고정 줄: 여기로 갈게요(테두리, decideButton 플래그, T11.9) + 길찾기(포인트 컬러, 화면에 하나) + 즐겨찾기 + 더 보기(전화, 공유, 네이버 플레이스, 투표에 추가, 제보 3종).
 // 이름 해석 실패(T5.12a): 이름, 좌표가 없어 주 버튼이 "카카오맵에서 보기", 전화와 네이버 링크는 뺀다.
 //
 // 데이터 규칙: 이름, 주소, 전화, 좌표는 props로 받은 세션 메모리 값이다. 이 컴포넌트는 저장하지 않는다(CLAUDE.md 7장).
@@ -76,6 +76,7 @@ import type { DirectionsResult } from "../launch-directions";
 import { MenuBoard } from "@/features/menu/menu-board";
 import { menuReportsOn, usePlaceMenus } from "@/features/menu/use-place-menus";
 import { PlaceMoreMenu, type MoreMenuAction } from "./more-menu";
+import { DecideFooterButton, useDetailDecision } from "./detail-decide";
 export { PlaceDetailSkeleton } from "./place-detail-skeleton";
 import {
   CompactNumbers,
@@ -687,6 +688,17 @@ export function PlaceDetailActions({
     online,
     onLaunched: onDirectionsLaunched,
   });
+  // 여기로 갈게요(T11.9 B). 이름, 좌표를 몰라 주 버튼이 "카카오맵에서 보기"면 하단 줄이 넘쳐 두지 않는다
+  const login = useLoginPrompt();
+  const decision = useDetailDecision({
+    enabled: live && directions.available && named,
+    place,
+    meal,
+    fromMap: source === "map",
+    signedIn: fav.signedIn,
+    online,
+    onLogin: () => login.prompt("save"),
+  });
 
   const actions: MoreMenuAction[] = [];
   if (named && place.phone) {
@@ -796,7 +808,11 @@ export function PlaceDetailActions({
         onClick={directions.open}
         aria-busy={directions.opening || undefined}
         aria-label={copy.actions.directionsTo(place.name)}
-        className={cn(buttonClass("primary"), "min-w-0 flex-1")}
+        className={cn(
+          buttonClass("primary"),
+          "min-w-0 flex-1",
+          decision && "px-3",
+        )}
       >
         {directions.opening ? copy.actions.opening : copy.actions.directions}
       </button>
@@ -817,6 +833,12 @@ export function PlaceDetailActions({
 
   return (
     <div className="flex gap-2">
+      {decision ? (
+        <DecideFooterButton
+          decision={decision}
+          disabled={!online || fav.loading}
+        />
+      ) : null}
       {primary}
       <button
         type="button"
@@ -842,8 +864,10 @@ export function PlaceDetailActions({
       />
       <span role="status" className="sr-only">
         {fav.message}
+        {decision?.note}
       </span>
       {fav.loginSheet}
+      {decision ? login.sheet : null}
       {live ? reportSheet.sheet : null}
     </div>
   );

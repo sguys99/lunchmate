@@ -11,8 +11,8 @@ import type { Meal } from "@/lib/time";
 
 /** 정할 곳. 카드든 근처 목록 행이든 id, 이름(화면 문구용, 저장하지 않음), 카카오맵 링크만 */
 export type DecideTarget = { id: string; name: string; placeUrl: string };
-/** 어디서 정했나(place_decided.source). rec 큰 카드, alt 대안, list 근처 목록 */
-export type DecideFrom = "rec" | "alt" | "list" | "ask";
+/** 어디서 정했나(place_decided.source). rec 큰 카드, alt 대안, list 근처 목록, detail 상세, map 지도 시트 상세 */
+export type DecideFrom = "rec" | "alt" | "list" | "ask" | "detail" | "map";
 
 const copy = homeCopy.today;
 const loadActions = () => import("@/features/place/actions");

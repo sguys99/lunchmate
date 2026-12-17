@@ -1,5 +1,5 @@
 // 여기로 갈게요 저장과 취소 (REC-13, AC-REC-6, D-48). use-decision이 누를 때 받는다(홈 첫 로드 밖, 홈 JS 예산).
-// - 저장: 그 끼니 방문 후보(saveVisitAction이 같은 끼니 다른 답 없는 후보를 정리). 근처 목록은 방문 출처 map.
+// - 저장: 그 끼니 방문 후보(saveVisitAction이 같은 끼니 다른 답 없는 후보를 정리). 방문 출처: 근처 목록과 지도 시트 map, 상세 detail.
 // - place_decided, place_decision_cancelled(PRD 10.2): place_id, 출처, 순위, 끼니, algo_version만. 이름, 좌표 없음.
 // - 실패는 토스트(성공 토스트는 하단 길찾기를 가려 쓰지 않는다).
 import type { QueryClient } from "@tanstack/react-query";
@@ -42,7 +42,12 @@ export async function runDecide(a: {
       placeId: a.target.id,
       placeUrl: a.target.placeUrl,
       meal: a.meal,
-      source: a.from === "list" ? "map" : "rec",
+      source:
+        a.from === "detail"
+          ? "detail"
+          : a.from === "list" || a.from === "map"
+            ? "map"
+            : "rec",
     });
     if (!r.ok) throw new Error(r.error);
   } catch {

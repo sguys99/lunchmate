@@ -301,7 +301,12 @@ export function toPlaceDetailStats(input: {
   const firstDeal = input.deals?.[0] ?? null;
   const today = kstDateKey(input.now);
   const visits = [...(input.myVisits ?? [])]
-    .filter((v) => v.status !== "not_visited")
+    // 오늘 답 없는 후보(방금 길찾기, 여기로 갈게요)는 아직 다녀온 것이 아니라 "다녀왔습니다" 줄에서 뺀다(T11.9)
+    .filter(
+      (v) =>
+        v.status !== "not_visited" &&
+        !(v.status === "candidate" && v.visitedOn === today),
+    )
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const lastVisit = visits[0] ?? null;
   return {

@@ -187,6 +187,85 @@ test.describe("여기로 갈게요 (T11.3, AC-REC-6)", () => {
     }
   });
 
+  test("상세에서 정하기와 취소: 방문 출처 detail, 홈 카드 원과 같은 상태 (PLACE-04, T11.9)", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    test.setTimeout(90_000);
+    const events = await capturePostHog(context);
+    const s = await setup(
+      page,
+      context,
+      baseURL!,
+      `dd${test.info().project.name}`,
+    );
+    type Row = { place_id: string; source: string };
+    const candidates = () =>
+      readOwn<Row[]>(
+        env!,
+        s.token,
+        "visits?select=place_id,source&status=eq.candidate",
+      );
+    try {
+      await page.goto("/today");
+      const deck = page.locator(".lm-today-deck");
+      await expect(deck.locator("article h2")).toBeVisible({ timeout: 20_000 });
+      const heroName = (await deck.locator("article h2").innerText()).trim();
+      const heroPick = deck.locator("article button[aria-pressed]");
+      await heroPick.waitFor({ timeout: 10_000 }).catch(() => {});
+      if ((await heroPick.count()) === 0)
+        test.skip(true, "NEXT_PUBLIC_DECIDE=true 서버가 아닙니다");
+
+      await page.getByRole("button", { name: `${heroName} 상세` }).click();
+      const dialog = page.getByRole("dialog");
+      const pick = dialog.getByRole("button", { name: /갈게요$/ });
+      await expect(pick).toHaveAttribute("aria-pressed", "false", {
+        timeout: 15_000,
+      });
+      await shot(page, "detail-before");
+
+      // 1. 정하기: 후보 하나, 출처 detail
+      await pick.click();
+      await expect(
+        dialog.getByRole("button", { name: /결정 취소$/ }),
+      ).toHaveAttribute("aria-pressed", "true");
+      await expect
+        .poll(async () => (await candidates()).map((r) => r.source))
+        .toEqual(["detail"]);
+      await shot(page, "detail-decided");
+
+      // 2. 취소
+      await dialog.getByRole("button", { name: /결정 취소$/ }).click();
+      await expect(pick).toHaveAttribute("aria-pressed", "false");
+      await expect.poll(async () => (await candidates()).length).toBe(0);
+
+      // 3. 다시 정하고 닫으면 홈 큰 카드 원도 차 있다(같은 쿼리 키)
+      await pick.click();
+      await expect.poll(async () => (await candidates()).length).toBe(1);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await expect(heroPick).toHaveAttribute("aria-pressed", "true");
+
+      const sent = (name: string) =>
+        events.filter((e) => e.event === name).map((e) => e.properties);
+      await expect
+        .poll(() => sent("place_decided").map((p) => [p.source, p.rank]), {
+          timeout: 15_000,
+        })
+        .toEqual([
+          ["detail", null],
+          ["detail", null],
+        ]);
+      expect(sent("place_decision_cancelled").map((p) => p.source)).toEqual([
+        "cancel",
+      ]);
+      expect(JSON.stringify(sent("place_decided"))).not.toContain(heroName);
+    } finally {
+      await s.cleanup();
+    }
+  });
+
   test("근처 목록: 열기, 내 기록 시트, 목록에서 정하기, 뒤로 (REC-14)", async ({
     page,
     context,

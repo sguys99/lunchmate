@@ -12,6 +12,10 @@ export const decideCopy = {
   elsewhere: (name: string, meal: string) =>
     `오늘 ${meal}은 ${withRo(name)} 정했습니다`,
   cancel: "취소",
+  /** 상세(PLACE-04, T11.9) */
+  here: "여기로 갈게요",
+  decidedShort: "오늘 갈 곳",
+  thisPlace: "이 식당",
   cancelOf: (name: string) => `${name} 결정 취소`,
   /** 결정 없이 끝난 끼니(FB-08) */
   where: (meal: string) => `${meal} 어디서 드셨어요?`,
